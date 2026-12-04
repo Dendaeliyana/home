@@ -607,11 +607,10 @@
                 : "py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-500";
         }
 
-        function sharePelanggan() {
+                function sharePelanggan() {
             if (!activePelanggan) return;
-            const statusLabel = activePelanggan.totalUtang > 0 ? `Total Tagihan kamu sebesar *Rp ${formatRupiah(activePelanggan.totalUtang)}*` : `Saldo Tabungan: *Rp ${formatRupiah(Math.abs(activePelanggan.totalUtang))}*`;
-            const teks = `*Denda Cell*\n\n${statusLabel},yuk bayarkan.\n\n
-> Abaikan pesan ini jika sudah melakukan pembayaran \n\n https://shorturl.at/9EKM6`;
+            const statusLabel = activePelanggan.totalUtang > 0 ? `*Total Tagihan*: *Rp ${formatRupiah(activePelanggan.totalUtang)}*` : `Saldo Tabungan: *Rp ${formatRupiah(Math.abs(activePelanggan.totalUtang))}*`;
+            const teks = `*Secure Payment*\n\n${statusLabel}\n\n ================================\n\n✅ *BRI* 440501013834533\n✅ *MANDIRI* 1010010241204\n✅ *SEABANK* 901928114390\n\n🌐*DANA 🌐 GOPAY 🌐 SHOPEEPAY*\n085863630006\n\n\n================================\n*a/n Denda Eliyana*.,\n\n*⚠️ Mohon Konfirmasi setelah Pembayaran!!*\nhttps://shorturl.at/9EKM6\n`;
             window.open(`https://wa.me/${activePelanggan.hp ? activePelanggan.hp.replace(/^0/, '62') : ''}?text=${encodeURIComponent(teks)}`, '_blank');
         }
 
