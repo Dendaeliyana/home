@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DENDA CELL PRICE MANAGER</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.16s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-200 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex justify-center transition-colors duration-200">
+
+    <!-- Mobile Phone Viewport Frame -->
+    <div id="phone-frame" class="w-full max-w-md bg-slate-50 dark:bg-slate-900 min-h-screen shadow-2xl flex flex-col relative border-x border-slate-300/60 dark:border-slate-800">
+
+        <!-- Top Sticky Header -->
+        <header class="bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-950 text-white pt-4 pb-6 px-4 rounded-b-3xl shadow-lg sticky top-0 z-30 border-b border-white/10">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-400/15 border border-emerald-300/30 flex items-center justify-center shrink-0">
+                        <img src= "https://raw.githubusercontent.com/Dendaeliyana/Home/refs/heads/main/1000041406.png.png" width= "50" height="50">
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="font-extrabold text-sm sm:text-base tracking-tight truncate">DENDA CELL</h1>
+                        </div>
+                            <span class="px-1.5 py-0.5 text-[9px] font-extrabold uppercase rounded bg-emerald-400/20 text-emerald-200 border border-emerald-300/25 shrink-0">PRICE MANAGER</span>            
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="toggleTheme()" title="Tema Terang / Gelap" aria-label="Ganti Tema"
+                        class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition">
+                        <i data-lucide="moon" id="theme-icon" class="w-4 h-4 text-amber-300"></i>
+                    </button>
+                    <button type="button" onclick="fetchFromSheets(false)" title="Ambil Data dari Google Sheets" aria-label="Ambil Data"
+                        class="px-2.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/40 text-emerald-100 active:scale-95 transition flex items-center gap-1 text-xs font-bold">
+                        <i data-lucide="refresh-cw" id="refresh-icon" class="w-3.5 h-3.5 text-emerald-300"></i>
+                        <span>Ambil</span>
+                    </button>
+                    <button type="button" onclick="openAddModal()" title="Tambah Produk" aria-label="Tambah Produk"
+                        class="p-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold active:scale-95 transition shadow-md shadow-emerald-950/40">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Connection Status Pill -->
+            <div class="mt-3 px-3 py-2 rounded-2xl bg-black/25 border border-white/10 flex items-center justify-between gap-2 text-[11px]">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <span id="conn-text" class="truncate font-medium text-blue-100">Mode Contoh Lokal &bull; Atur URL Sheets di tab Sheets</span>
+                </div>
+                <span id="conn-time" class="text-[10px] font-bold text-emerald-300 shrink-0">-</span>
+            </div>
+        </header>
+
+        <!-- Summary & Profit Benchmark Strip -->
+        <div class="px-4 -mt-3.5 z-20 space-y-2">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-200/80 dark:border-slate-700/80 grid grid-cols-3 divide-x divide-slate-100 dark:divide-slate-700 text-center">
+                <div class="px-1">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Produk</p>
+                    <p id="stat-total" class="text-sm font-extrabold text-slate-800 dark:text-white mt-0.5">0</p>
+                </div>
+                <div class="px-1">
+                    <p class="text-[10px] font-bold uppercase text-blue-600 dark:text-blue-400">Anggi Murah</p>
+                    <p id="stat-anggi" class="text-sm font-extrabold text-blue-700 dark:text-blue-300 mt-0.5">0</p>
+                </div>
+                <div class="px-1">
+                    <p class="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400">Order Murah</p>
+                    <p id="stat-order" class="text-sm font-extrabold text-amber-600 dark:text-amber-300 mt-0.5">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-2xl px-3 py-2 shadow-xs border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="calculator" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                    Patokan Laba:
+                </span>
+                <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                    <button type="button" onclick="setBenchmark('CHEAPEST')" id="bench-CHEAPEST"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white transition shrink-0">Termurah</button>
+                    <button type="button" onclick="setBenchmark('ANGGI')" id="bench-ANGGI"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 transition shrink-0">Anggichanger</button>
+                    <button type="button" onclick="setBenchmark('ORDER')" id="bench-ORDER"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 transition shrink-0">Orderkuota</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: KATALOG & PERBANDINGAN 2 SERVER                    -->
+        <!-- ========================================================= -->
+        <main id="tab-catalog" class="flex-1 px-4 pt-3 pb-24 space-y-2.5">
+            <!-- Search Input -->
+            <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="search-input" oninput="renderCatalog()"
+                    placeholder="Cari nama, sub produk, kode, atau ID..."
+                    class="w-full pl-9 pr-9 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-xs">
+                <button type="button" id="clear-search-btn" onclick="clearSearchInput()"
+                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Category Pills -->
+            <div id="category-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+
+            <!-- Sub Product Pills -->
+            <div id="subproduct-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+
+            <!-- Server Filter Row -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                <span class="text-[10px] font-bold uppercase text-slate-400 shrink-0">Server:</span>
+                <button type="button" onclick="setServerFilter('ALL')" id="srv-filter-ALL"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 shrink-0 transition">Semua</button>
+                <button type="button" onclick="setServerFilter('ANGGI')" id="srv-filter-ANGGI"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0 transition">Anggi Termurah</button>
+                <button type="button" onclick="setServerFilter('ORDER')" id="srv-filter-ORDER"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0 transition">Orderkuota Termurah</button>
+                <button type="button" onclick="setServerFilter('GANGGUAN')" id="srv-filter-GANGGUAN"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0 transition">Gangguan</button>
+            </div>
+
+            <!-- Product Cards -->
+            <div id="product-cards" class="space-y-2.5 pt-1"></div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden bg-white dark:bg-slate-800 rounded-3xl p-8 text-center border border-slate-200 dark:border-slate-700">
+                <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-900 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="package-search" class="w-7 h-7"></i>
+                </div>
+                <p class="text-sm font-extrabold text-slate-700 dark:text-slate-200">Produk tidak ditemukan</p>
+                <p class="text-xs text-slate-400 mt-1">Ubah filter kategori, sub produk, pencarian, atau tambah produk baru.</p>
+            </div>
+        </main>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: UPDATE MASSAL (BULK UPDATE)                        -->
+        <!-- ========================================================= -->
+        <main id="tab-bulk" class="hidden flex-1 px-4 pt-4 pb-24 space-y-4">
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3.5">
+                <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-700 pb-3">
+                    <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 flex items-center justify-center">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-extrabold">Update Harga Massal</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Kirim aksi <code class="font-bold">bulkUpdate</code> via POST payload</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Kategori</label>
+                        <select id="bulk-cat" onchange="syncBulkSubOptions()"
+                            class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Sub Produk</label>
+                        <select id="bulk-sub" onchange="renderBulkPreview()"
+                            class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600"></select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Target Harga</label>
+                    <select id="bulk-field" onchange="renderBulkPreview()"
+                        class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        <option value="sell">Harga Jual (Jual)</option>
+                        <option value="modalAnggi">Modal ANGGICHANGER (ModalAnggi)</option>
+                        <option value="modalOrder">Modal Orderkuota (ModalOrder)</option>
+                        <option value="bothModal">Kedua Modal (ANGGICHANGER &amp; Orderkuota)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Metode</label>
+                        <select id="bulk-method" onchange="renderBulkPreview()"
+                            class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <option value="FIXED">Nominal (+/- Rp)</option>
+                            <option value="PERCENT">Persentase (+/- %)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nilai (+/-)</label>
+                        <input type="number" id="bulk-value" value="500" step="any" oninput="renderBulkPreview()"
+                            class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Pembulatan</label>
+                    <select id="bulk-round" onchange="renderBulkPreview()"
+                        class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        <option value="0">Tanpa Pembulatan</option>
+                        <option value="100">Naik ke kelipatan Rp 100</option>
+                        <option value="500">Naik ke kelipatan Rp 500</option>
+                        <option value="1000">Naik ke kelipatan Rp 1.000</option>
+                    </select>
+                </div>
+
+                <!-- Preview Box -->
+                <div class="bg-slate-900 dark:bg-slate-950 text-white rounded-2xl p-3.5 border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i> Preview Perubahan
+                        </span>
+                        <span id="bulk-count" class="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-extrabold">0 produk</span>
+                    </div>
+                    <div id="bulk-preview-list" class="space-y-2 max-h-52 overflow-y-auto pr-1 text-xs"></div>
+                </div>
+
+                <button type="button" id="btn-bulk-submit" onclick="executeBulkUpdate()"
+                    class="w-full py-3.5 bg-gradient-to-r from-blue-700 to-indigo-800 hover:from-blue-800 hover:to-indigo-900 text-white font-extrabold text-xs rounded-2xl shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
+                    <i data-lucide="send" class="w-4 h-4 text-emerald-300"></i>
+                    <span>TERAPKAN UPDATE MASSAL</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: SHEETS, UJI KONEKSI & LIVE DEBUG LOG               -->
+        <!-- ========================================================= -->
+        <main id="tab-sheets" class="hidden flex-1 px-4 pt-4 pb-24 space-y-4">
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                            <i data-lucide="database" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-extrabold">Google Sheets &amp; Uji Koneksi</h2>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">JSONP GET + Fallback gviz/tq + POST Payload</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openGasModal()"
+                        class="px-2.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[11px] font-bold flex items-center gap-1 hover:bg-blue-100 transition">
+                        <i data-lucide="code-2" class="w-3.5 h-3.5"></i> Skrip GAS
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">URL Web App Google Apps Script (/exec)</label>
+                    <input type="url" id="sheets-url-input"
+                        placeholder="https://script.google.com/macros/s/.../exec"
+                        class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Spreadsheet ID / URL Sheet (Opsional untuk Fallback gviz/tq)</label>
+                    <input type="text" id="sheet-id-input"
+                        placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms atau URL Sheet"
+                        class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    <p class="text-[10px] text-slate-400 mt-1">Jika endpoint Apps Script JSONP gagal, aplikasi otomatis mencoba <code class="font-bold">gviz/tq</code> JSONP pada tab <code class="font-bold">Produk</code>.</p>
+                </div>
+
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+                    <input type="checkbox" id="autofetch-input" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                    <span>Otomatis ambil data dari Sheets saat aplikasi dibuka</span>
+                </label>
+
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                    <button type="button" onclick="saveSettings()"
+                        class="py-2.5 px-2 bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 rounded-xl text-[11px] font-extrabold hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-1">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan
+                    </button>
+                    <button type="button" onclick="fetchFromSheets(false)"
+                        class="py-2.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-extrabold active:scale-95 transition flex items-center justify-center gap-1">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Ambil Data
+                    </button>
+                    <button type="button" onclick="runConnectionTest()"
+                        class="py-2.5 px-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-[11px] font-extrabold active:scale-95 transition flex items-center justify-center gap-1">
+                        <i data-lucide="activity" class="w-3.5 h-3.5"></i> Uji Koneksi
+                    </button>
+                </div>
+
+                <!-- Live Debug Log -->
+                <div class="bg-slate-900 dark:bg-slate-950 text-slate-200 rounded-2xl p-3 border border-slate-800 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+                            <i data-lucide="terminal" class="w-3 h-3"></i> Live Debug Log
+                        </span>
+                        <button type="button" onclick="clearDebugLog()" class="text-[10px] text-slate-400 hover:text-white font-semibold">Bersihkan</button>
+                    </div>
+                    <pre id="debug-log-output" class="text-[10px] font-mono text-slate-300 bg-black/45 p-2.5 rounded-xl overflow-x-auto max-h-56 whitespace-pre-wrap break-words leading-relaxed">[Siap] Menunggu aksi atau uji koneksi...</pre>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Navigation Bar -->
+        <nav class="fixed bottom-0 w-full max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-around z-30">
+            <button type="button" onclick="switchTab('catalog')" id="nav-catalog"
+                class="flex flex-col items-center gap-1 py-1.5 px-4 rounded-2xl text-blue-800 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/40 font-extrabold transition">
+                <i data-lucide="tag" class="w-5 h-5"></i>
+                <span class="text-[10px]">Harga &amp; Modal</span>
+            </button>
+            <button type="button" onclick="switchTab('bulk')" id="nav-bulk"
+                class="flex flex-col items-center gap-1 py-1.5 px-4 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-semibold transition">
+                <i data-lucide="layers" class="w-5 h-5"></i>
+                <span class="text-[10px]">Update Massal</span>
+            </button>
+            <button type="button" onclick="switchTab('sheets')" id="nav-sheets"
+                class="flex flex-col items-center gap-1 py-1.5 px-4 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-semibold transition">
+                <i data-lucide="database" class="w-5 h-5"></i>
+                <span class="text-[10px]">Sheets &amp; Log</span>
+            </button>
+        </nav>
+
+        <!-- ========================================================= -->
+        <!-- MODAL TAMBAH / EDIT PRODUK                               -->
+        <!-- ========================================================= -->
+        <div id="product-modal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up max-h-[92vh] overflow-y-auto border border-slate-200/70 dark:border-slate-700">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3 mb-3.5">
+                    <div>
+                        <h3 id="modal-title" class="text-base font-extrabold">Tambah Produk</h3>
+                        <p id="modal-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Kirim via POST payload ke Google Sheets</p>
+                    </div>
+                    <button type="button" onclick="closeProductModal()" aria-label="Tutup"
+                        class="p-2 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <form id="product-form" onsubmit="submitProductForm(event)" class="space-y-3">
+                    <input type="hidden" id="prod-mode" value="add">
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">ID Produk</label>
+                            <input type="text" id="prod-id" required placeholder="PRD-001"
+                                class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-extrabold uppercase focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Hari</label>
+                            <input type="text" id="prod-code" required placeholder="28 Hari"
+                                class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-extrabold uppercase focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Kategori</label>
+                            <select id="prod-category" onchange="renderModalSubChips()" required
+                                class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Status</label>
+                            <select id="prod-status"
+                                class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                <option value="Aktif">Aktif</option>
+                                <option value="Gangguan">Gangguan</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-indigo-700 dark:text-indigo-400 mb-1">Sub Produk</label>
+                        <input type="text" id="prod-subproduct" required list="sub-datalist"
+                            placeholder="Contoh: Telkomsel, PLN Prabayar, Free Fire..."
+                            class="w-full p-2.5 bg-indigo-50/40 dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                        <datalist id="sub-datalist"></datalist>
+                        <div id="modal-sub-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1.5"></div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nama Produk</label>
+                        <input type="text" id="prod-name" required placeholder="Contoh: Pulsa Telkomsel 10.000"
+                            class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="p-2.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900">
+                            <label class="block text-[10px] font-extrabold uppercase text-blue-800 dark:text-blue-300 mb-1">ANGGICHANGER</label>
+                            <input type="number" id="prod-modal-anggi" min="0" step="1" value="0" oninput="refreshModalProfit()"
+                                class="w-full p-2 bg-white dark:bg-slate-900 border border-blue-200 dark:border-slate-700 rounded-xl text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <p id="modal-profit-anggi" class="text-[10px] font-bold text-blue-700 dark:text-blue-400 mt-1">Laba: Rp 0</p>
+                        </div>
+                        <div class="p-2.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900">
+                            <label class="block text-[10px] font-extrabold uppercase text-amber-800 dark:text-amber-300 mb-1">Orderkuota</label>
+                            <input type="number" id="prod-modal-order" min="0" step="1" value="0" oninput="refreshModalProfit()"
+                                class="w-full p-2 bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-700 rounded-xl text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-600">
+                            <p id="modal-profit-order" class="text-[10px] font-bold text-amber-700 dark:text-amber-400 mt-1">Laba: Rp 0</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-emerald-700 dark:text-emerald-400 mb-1">Harga Jual (Rp)</label>
+                        <input type="number" id="prod-sell" min="0" step="1" required value="0" oninput="refreshModalProfit()"
+                            class="w-full p-2.5 bg-emerald-50/50 dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800 rounded-xl text-sm font-extrabold text-emerald-900 dark:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+
+                    <div class="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+                        <button type="button" onclick="closeProductModal()"
+                            class="px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">
+                            Batal
+                        </button>
+                        <button type="submit" id="btn-save-product"
+                            class="flex-1 py-3 rounded-2xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="check" class="w-4 h-4 text-emerald-300"></i>
+                            <span id="btn-save-product-text">Simpan</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- MODAL KONFIRMASI HAPUS                                    -->
+        <!-- ========================================================= -->
+        <div id="delete-modal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-3xl p-5 shadow-2xl animate-fade-in border border-slate-200 dark:border-slate-700 space-y-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-extrabold">Hapus Produk?</h3>
+                        <p id="delete-info" class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed"></p>
+                    </div>
+                </div>
+                <div class="flex gap-2 justify-end">
+                    <button type="button" onclick="closeDeleteModal()"
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">
+                        Batal
+                    </button>
+                    <button type="button" id="btn-confirm-del" onclick="confirmDelete()"
+                        class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-extrabold text-white shadow-md flex items-center gap-1.5">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Hapus</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- MODAL KODE GOOGLE APPS SCRIPT                             -->
+        <!-- ========================================================= -->
+        <div id="gas-modal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up max-h-[90vh] flex flex-col border border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3 mb-3 shrink-0">
+                    <div>
+                        <h3 class="text-sm font-extrabold">Kode Google Apps Script (Code.gs)</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Sheet: <code class="font-bold">Produk</code> &bull; JSONP doGet + e.parameter.payload doPost</p>
+                    </div>
+                    <button type="button" onclick="closeGasModal()" aria-label="Tutup"
+                        class="p-2 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <pre id="gas-code-view" class="flex-1 overflow-auto p-3 rounded-2xl bg-slate-950 text-emerald-300 font-mono text-[10px] leading-relaxed border border-slate-800 select-all"></pre>
+
+                <div class="flex gap-2 pt-3 mt-2 border-t border-slate-100 dark:border-slate-700 shrink-0">
+                    <button type="button" onclick="copyGasScript()"
+                        class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
+                        <i data-lucide="copy" class="w-4 h-4"></i> Salin Kode .gs
+                    </button>
+                    <button type="button" onclick="closeGasModal()"
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] pointer-events-none">
+            <div class="bg-slate-900/95 dark:bg-slate-800/95 text-white px-4 py-2.5 rounded-full shadow-xl border border-white/10 flex items-center gap-2 text-xs font-semibold backdrop-blur-md">
+                <i data-lucide="check-circle-2" id="toast-icon" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <span id="toast-msg" class="truncate">Siap</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // KONFIGURASI, KATEGORI & DATA CONTOH
+        // =====================================================================
+        const KEYS = {
+            GAS_URL: 'dendacell_v5_gas_url',
+            SHEET_ID: 'dendacell_v5_sheet_id',
+            AUTO_FETCH: 'dendacell_v5_autofetch',
+            THEME: 'dendacell_v5_theme',
+            BENCHMARK: 'dendacell_v5_benchmark',
+            LOCAL_DATA: 'dendacell_v5_local_products'
+        };
+
+        const CATEGORIES = [
+            'PULSA',
+            'PAKET DATA',
+            'TOKEN LISTRIK',
+            'GAME',
+            'TV',
+            'LAINNYA'
+        ];
+
+        const SUB_PRESETS = {
+            'PULSA': ['TELKOMSEL', 'INDOSAT', 'XL', 'AXIS', 'TRI', 'SMARTFREN', 'BYU'],
+            'PAKET DATA': ['TELKOMSEL', 'INDOSAT', 'XL', 'AXIS', 'TRI', 'SMARTFREN', 'BYU'],
+            'TOKEN LISTRIK': ['PLN Prabayar'],
+            'GAME': ['Free Fire', 'Mobile Legends', 'PUBG Mobile', 'Genshin Impact'],
+            'TV': ['K-Vision', 'Nex Parabola', 'Transvision'],
+            'LAINNYA': ['DANA', 'GoPay', 'Transfer BRI', 'Voucher']
+        };
+
+        const SAMPLE_PRODUCTS = [
+            { id: 'PRD-001', category: 'PULSA', subProduct: 'Telkomsel', code: 'T10', name: 'Pulsa Telkomsel 10.000', modalAnggi: 10150, modalOrder: 10075, sell: 12000, status: 'Aktif' },
+            { id: 'PRD-002', category: 'PULSA', subProduct: 'Indosat', code: 'I10', name: 'Pulsa Indosat 10.000', modalAnggi: 10120, modalOrder: 10190, sell: 12000, status: 'Aktif' },
+            { id: 'PRD-003', category: 'PAKET DATA', subProduct: 'Telkomsel', code: 'TS5GB', name: 'Paket Data Telkomsel 5GB 30 Hari', modalAnggi: 24300, modalOrder: 24550, sell: 28000, status: 'Aktif' },
+            { id: 'PRD-004', category: 'PAKET DATA', subProduct: 'XL', code: 'XL3GB', name: 'Paket Data XL 3GB', modalAnggi: 15150, modalOrder: 14900, sell: 18000, status: 'Aktif' },
+            { id: 'PRD-005', category: 'TOKEN LISTRIK', subProduct: 'PLN Prabayar', code: 'PLN20', name: 'Token Listrik PLN 20.000', modalAnggi: 20120, modalOrder: 20050, sell: 22500, status: 'Aktif' },
+            { id: 'PRD-006', category: 'GAME', subProduct: 'Free Fire', code: 'FF140', name: 'Free Fire 140 Diamonds', modalAnggi: 17900, modalOrder: 18150, sell: 21000, status: 'Aktif' },
+            { id: 'PRD-007', category: 'GAME', subProduct: 'Mobile Legends', code: 'ML86', name: 'Mobile Legends 86 Diamonds', modalAnggi: 19700, modalOrder: 19450, sell: 22000, status: 'Aktif' },
+            { id: 'PRD-008', category: 'TV', subProduct: 'K-Vision', code: 'KV50', name: 'Paket TV K-Vision 50.000', modalAnggi: 48600, modalOrder: 48350, sell: 51500, status: 'Gangguan' },
+            { id: 'PRD-009', category: 'LAINNYA', subProduct: 'DANA', code: 'DANA50', name: 'Saldo DANA 50.000', modalAnggi: 50250, modalOrder: 50150, sell: 52500, status: 'Aktif' }
+        ];
+
+        const SAMPLE_GAS_CODE = `const SHEET_NAME = 'Produk';
+const HEADERS = ['ID', 'Kategori', 'SubProduk', 'Kode', 'Nama', 'ModalAnggi', 'ModalOrder', 'Jual', 'Status'];
+
+function getProdukSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+  }
+  return sheet;
+}
+
+function readProducts_() {
+  const sheet = getProdukSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const rows = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
+  const list = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const id = String(r[0] || '').trim();
+    const code = String(r[3] || '').trim();
+    const name = String(r[4] || '').trim();
+    if (!id && !code && !name) continue;
+    list.push({
+      id: id || ('PRD-' + (i + 1)),
+      category: String(r[1] || 'LAINNYA').trim().toUpperCase(),
+      subProduct: String(r[2] || '-').trim(),
+      code: code,
+      name: name,
+      modalAnggi: Number(r[5]) || 0,
+      modalOrder: Number(r[6]) || 0,
+      sell: Number(r[7]) || 0,
+      status: String(r[8] || 'Aktif').trim() || 'Aktif',
+      _row: i + 2
+    });
+  }
+  return list;
+}
+
+function jsonpOut_(obj, callback) {
+  const body = JSON.stringify(obj);
+  if (callback) {
+    const safeCb = String(callback).replace(/[^a-zA-Z0-9_$.]/g, '');
+    return ContentService
+      .createTextOutput(safeCb + '(' + body + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService
+    .createTextOutput(body)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  try {
+    const items = readProducts_();
+    return jsonpOut_({ ok: true, status: 'success', count: items.length, data: items }, p.callback || '');
+  } catch (err) {
+    return jsonpOut_({ ok: false, status: 'error', error: err.message || String(err) }, p.callback || '');
+  }
+}
+
+function parsePostPayload_(e) {
+  if (e && e.parameter && typeof e.parameter.payload === 'string' && e.parameter.payload.trim() !== '') {
+    return JSON.parse(e.parameter.payload);
+  }
+  if (e && e.postData && typeof e.postData.contents === 'string' && e.postData.contents.trim() !== '') {
+    const raw = e.postData.contents.trim();
+    if (raw.startsWith('payload=')) {
+      return JSON.parse(decodeURIComponent(raw.slice(8).replace(/\\+/g, ' ')));
+    }
+    return JSON.parse(raw);
+  }
+  return {};
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(12000);
+  try {
+    const sheet = getProdukSheet_();
+    const req = parsePostPayload_(e);
+    const action = String(req.action || '').trim();
+    const items = readProducts_(sheet);
+
+    if (action === 'add') {
+      const d = req.data || req.product || {};
+      const id = String(d.id || ('PRD-' + Date.now())).trim();
+      sheet.appendRow([
+        id,
+        String(d.category || 'LAINNYA').trim().toUpperCase(),
+        String(d.subProduct || '-').trim(),
+        String(d.code || '').trim(),
+        String(d.name || '').trim(),
+        Number(d.modalAnggi) || 0,
+        Number(d.modalOrder) || 0,
+        Number(d.sell) || 0,
+        String(d.status || 'Aktif').trim() || 'Aktif'
+      ]);
+      return jsonpOut_({ ok: true, status: 'success', action: 'add', id: id, data: readProducts_() }, '');
+    }
+
+    if (action === 'update') {
+      const d = req.data || req.product || {};
+      const targetId = String(d.id || req.id || '').trim();
+      const found = items.find(x => String(x.id) === targetId);
+      if (!found) {
+        return jsonpOut_({ ok: false, status: 'error', error: 'ID tidak ditemukan: ' + targetId }, '');
+      }
+      sheet.getRange(found._row, 1, 1, 9).setValues([[
+        found.id,
+        String(d.category ?? found.category).trim().toUpperCase(),
+        String(d.subProduct ?? found.subProduct).trim(),
+        String(d.code ?? found.code).trim(),
+        String(d.name ?? found.name).trim(),
+        Number(d.modalAnggi ?? found.modalAnggi) || 0,
+        Number(d.modalOrder ?? found.modalOrder) || 0,
+        Number(d.sell ?? found.sell) || 0,
+        String(d.status ?? found.status).trim() || 'Aktif'
+      ]]);
+      return jsonpOut_({ ok: true, status: 'success', action: 'update', id: found.id, data: readProducts_() }, '');
+    }
+
+    if (action === 'delete') {
+      const targetId = String((req.data && req.data.id) || req.id || '').trim();
+      const found = items.find(x => String(x.id) === targetId);
+      if (!found) {
+        return jsonpOut_({ ok: false, status: 'error', error: 'ID tidak ditemukan: ' + targetId }, '');
+      }
+      sheet.deleteRow(found._row);
+      return jsonpOut_({ ok: true, status: 'success', action: 'delete', id: targetId, data: readProducts_() }, '');
+    }
+
+    if (action === 'bulkUpdate') {
+      const b = req.data || {};
+      const updatesArr = Array.isArray(req.updates) ? req.updates : (Array.isArray(b.updates) ? b.updates : null);
+
+      if (updatesArr) {
+        const mapById = {};
+        updatesArr.forEach(u => {
+          if (u && u.id !== undefined) mapById[String(u.id).trim()] = u;
+        });
+        items.forEach(it => {
+          const u = mapById[String(it.id).trim()];
+          if (!u) return;
+          sheet.getRange(it._row, 1, 1, 9).setValues([[
+            it.id,
+            it.category,
+            it.subProduct,
+            it.code,
+            it.name,
+            u.modalAnggi !== undefined ? (Number(u.modalAnggi) || 0) : it.modalAnggi,
+            u.modalOrder !== undefined ? (Number(u.modalOrder) || 0) : it.modalOrder,
+            u.sell !== undefined ? (Number(u.sell) || 0) : it.sell,
+            it.status
+          ]]);
+        });
+        return jsonpOut_({ ok: true, status: 'success', action: 'bulkUpdate', data: readProducts_() }, '');
+      }
+
+      const targetField = b.targetField || 'sell';
+      const mode = b.mode || 'add_nominal';
+      const val = Number(b.value) || 0;
+      const roundStep = Number(b.roundStep) || 0;
+
+      items.forEach(it => {
+        const matchCat = !b.category || b.category === 'ALL' || b.category === 'Semua' || it.category === b.category;
+        const matchSub = !b.subProduct || b.subProduct === 'ALL' || b.subProduct === 'Semua' || it.subProduct === b.subProduct;
+        if (!matchCat || !matchSub) return;
+
+        const fieldsToUpdate = targetField === 'bothModal' ? ['modalAnggi', 'modalOrder'] : [targetField];
+        fieldsToUpdate.forEach(f => {
+          let cur = Number(it[f]) || 0;
+          if (mode === 'add_nominal') cur = cur + val;
+          else if (mode === 'add_percent') cur = cur + (cur * val / 100);
+          else if (mode === 'set_fixed') cur = val;
+          cur = Math.max(0, cur);
+          if (roundStep > 0) cur = Math.ceil(cur / roundStep) * roundStep;
+          it[f] = Math.round(cur);
+        });
+
+        sheet.getRange(it._row, 1, 1, 9).setValues([[
+          it.id, it.category, it.subProduct, it.code, it.name,
+          it.modalAnggi, it.modalOrder, it.sell, it.status
+        ]]);
+      });
+
+      return jsonpOut_({ ok: true, status: 'success', action: 'bulkUpdate', data: readProducts_() }, '');
+    }
+
+    return jsonpOut_({ ok: false, status: 'error', error: 'Aksi tidak dikenal: ' + action }, '');
+  } catch (err) {
+    return jsonpOut_({ ok: false, status: 'error', error: err.message || String(err) }, '');
+  } finally {
+    lock.releaseLock();
+  }
+}`;
+
+        // =====================================================================
+        // STATE & LOGGING
+        // =====================================================================
+        const state = {
+            products: [],
+            gasUrl: '',
+            sheetIdInput: '',
+            autoFetch: true,
+            isLive: false,
+            lastSync: '-',
+            activeCat: 'Semua',
+            activeSub: 'Semua',
+            serverFilter: 'ALL',
+            benchmark: 'CHEAPEST',
+            deleteId: null,
+            busy: false,
+            debugLines: ['[Init] Aplikasi DENDA CELL PRICE MANAGER siap.']
+        };
+
+        function logDebug(msg, extra = null) {
+            const stamp = new Date().toLocaleTimeString('id-ID', { hour12: false });
+            let line = `[${stamp}] ${msg}`;
+            if (extra !== null && extra !== undefined) {
+                const detail = typeof extra === 'string' ? extra : JSON.stringify(extra);
+                line += `\n    ${detail.slice(0, 600)}`;
+            }
+            state.debugLines.push(line);
+            if (state.debugLines.length > 60) {
+                state.debugLines = state.debugLines.slice(-60);
+            }
+            const out = document.getElementById('debug-log-output');
+            if (out) {
+                out.textContent = state.debugLines.join('\n');
+                out.scrollTop = out.scrollHeight;
+            }
+        }
+
+        function clearDebugLog() {
+            state.debugLines = ['[Log] Dibersihkan.'];
+            const out = document.getElementById('debug-log-output');
+            if (out) out.textContent = state.debugLines.join('\n');
+        }
+
+        // =====================================================================
+        // BOOTSTRAP
+        // =====================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadSavedSettings();
+            initDropdowns();
+            document.getElementById('gas-code-view').textContent = SAMPLE_GAS_CODE;
+            lucide.createIcons();
+
+            if (state.gasUrl && state.autoFetch) {
+                fetchFromSheets(true);
+            } else {
+                loadSampleProducts();
+            }
+        });
+
+        function initTheme() {
+            const saved = localStorage.getItem(KEYS.THEME);
+            const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const dark = saved ? saved === 'dark' : sysDark;
+            applyTheme(dark);
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            applyTheme(!isDark);
+            localStorage.setItem(KEYS.THEME, !isDark ? 'dark' : 'light');
+        }
+
+        function applyTheme(isDark) {
+            document.documentElement.classList.toggle('dark', isDark);
+            const icon = document.getElementById('theme-icon');
+            if (icon) {
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                lucide.createIcons();
+            }
+        }
+
+        function loadSavedSettings() {
+            state.gasUrl = (localStorage.getItem(KEYS.GAS_URL) || '').trim();
+            state.sheetIdInput = (localStorage.getItem(KEYS.SHEET_ID) || '').trim();
+            const af = localStorage.getItem(KEYS.AUTO_FETCH);
+            state.autoFetch = af === null ? true : af === 'true';
+
+            const bm = localStorage.getItem(KEYS.BENCHMARK);
+            if (['CHEAPEST', 'ANGGI', 'ORDER'].includes(bm)) {
+                state.benchmark = bm;
+            }
+
+            document.getElementById('sheets-url-input').value = state.gasUrl;
+            document.getElementById('sheet-id-input').value = state.sheetIdInput;
+            document.getElementById('autofetch-input').checked = state.autoFetch;
+            updateBenchmarkUI();
+            updateStatusBar();
+        }
+
+        function saveSettings() {
+            const url = document.getElementById('sheets-url-input').value.trim();
+            const sheetRef = document.getElementById('sheet-id-input').value.trim();
+            const autoFetch = document.getElementById('autofetch-input').checked;
+
+            if (url && !/^https?:\/\//i.test(url)) {
+                showToast('URL Web App harus diawali http:// atau https://', 'error');
+                logDebug('Error validasi URL Web App', { url });
+                return;
+            }
+
+            state.gasUrl = url;
+            state.sheetIdInput = sheetRef;
+            state.autoFetch = autoFetch;
+
+            localStorage.setItem(KEYS.GAS_URL, state.gasUrl);
+            localStorage.setItem(KEYS.SHEET_ID, state.sheetIdInput);
+            localStorage.setItem(KEYS.AUTO_FETCH, String(state.autoFetch));
+
+            updateStatusBar();
+            logDebug('Pengaturan disimpan', { gasUrl: state.gasUrl || '(kosong)', sheetRef: state.sheetIdInput || '(kosong)', autoFetch: state.autoFetch });
+            showToast('Pengaturan disimpan!');
+
+            if (state.gasUrl || state.sheetIdInput) {
+                fetchFromSheets(false);
+            } else {
+                loadSampleProducts();
+            }
+        }
+
+        function loadSampleProducts() {
+            try {
+                const raw = localStorage.getItem(KEYS.LOCAL_DATA);
+                state.products = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(SAMPLE_PRODUCTS));
+            } catch (e) {
+                state.products = JSON.parse(JSON.stringify(SAMPLE_PRODUCTS));
+            }
+            state.isLive = false;
+            updateStatusBar();
+            refreshAll();
+            logDebug(`Menampilkan ${state.products.length} data contoh lokal.`);
+        }
+
+        function saveLocalSampleCache() {
+            if (!state.isLive) {
+                try {
+                    localStorage.setItem(KEYS.LOCAL_DATA, JSON.stringify(state.products));
+                } catch (e) {}
+            }
+        }
+
+        // =====================================================================
+        // NORMALISASI & PARSING DATA SHEETS (APPS SCRIPT JSONP + GVIZ/TQ JSONP)
+        // =====================================================================
+        function toNumberSafe(v) {
+            if (typeof v === 'number') return Number.isFinite(v) ? Math.round(v) : 0;
+            const cleaned = String(v ?? '0').replace(/[^\d.-]/g, '');
+            const num = Number(cleaned);
+            return Number.isFinite(num) ? Math.round(num) : 0;
+        }
+
+        function normalizeProductRow(raw, idx = 0) {
+            if (!raw || typeof raw !== 'object') return null;
+
+            const id = String(raw.id ?? raw.ID ?? '').trim() || `PRD-${String(idx + 1).padStart(3, '0')}`;
+            const rawCat = String(raw.category ?? raw.Kategori ?? raw.kategori ?? 'LAINNYA').trim().toUpperCase();
+            const category = CATEGORIES.includes(rawCat) ? rawCat : (rawCat || 'LAINNYA');
+            const subProduct = String(raw.subProduct ?? raw.SubProduk ?? raw.subproduk ?? '-').trim() || '-';
+            const code = String(raw.code ?? raw.Kode ?? raw.kode ?? '').trim();
+            const name = String(raw.name ?? raw.Nama ?? raw.nama ?? '').trim();
+
+            const modalAnggi = toNumberSafe(raw.modalAnggi ?? raw.ModalAnggi ?? raw.modal_anggi ?? 0);
+            const modalOrder = toNumberSafe(raw.modalOrder ?? raw.ModalOrder ?? raw.modal_order ?? 0);
+            const sell = toNumberSafe(raw.sell ?? raw.Jual ?? raw.jual ?? 0);
+
+            const stRaw = String(raw.status ?? raw.Status ?? 'Aktif').trim();
+            const status = stRaw.toLowerCase() === 'gangguan' ? 'Gangguan' : 'Aktif';
+
+            if (!name && !code && modalAnggi === 0 && modalOrder === 0 && sell === 0) {
+                return null;
+            }
+
+            return {
+                id,
+                category,
+                subProduct,
+                code: code || id,
+                name: name || code || id,
+                modalAnggi,
+                modalOrder,
+                sell,
+                status
+            };
+        }
+
+        function parseProductsFromAnyResponse(payload) {
+            let rows = [];
+
+            if (Array.isArray(payload)) {
+                rows = payload;
+            } else if (payload && Array.isArray(payload.data)) {
+                rows = payload.data;
+            } else if (payload && Array.isArray(payload.products)) {
+                rows = payload.products;
+            } else if (payload && payload.table && Array.isArray(payload.table.rows)) {
+                // Format Google Visualization gviz/tq
+                const cols = (payload.table.cols || []).map((c, idx) =>
+                    String(c.label || c.id || `col_${idx}`).trim()
+                );
+                rows = payload.table.rows.map(r => {
+                    const obj = {};
+                    (r.c || []).forEach((cell, idx) => {
+                        const key = cols[idx] || `col_${idx}`;
+                        obj[key] = cell ? (cell.v !== null && cell.v !== undefined ? cell.v : cell.f) : '';
+                    });
+                    return obj;
+                });
+            }
+
+            const out = [];
+            rows.forEach((item, i) => {
+                const firstId = String(item.id ?? item.ID ?? '').trim().toUpperCase();
+                const firstName = String(item.name ?? item.Nama ?? '').trim().toLowerCase();
+                if (i === 0 && firstId === 'ID' && firstName === 'nama') return;
+                const norm = normalizeProductRow(item, i);
+                if (norm) out.push(norm);
+            });
+            return out;
+        }
+
+        function loadJsonpScript(url, callbackParamName = 'callback', timeoutMs = 12000, customGlobalHandler = null) {
+            return new Promise((resolve, reject) => {
+                const cbName = customGlobalHandler || ('__dendaJsonp_' + Date.now() + '_' + Math.floor(Math.random() * 1e6));
+                const script = document.createElement('script');
+                let finished = false;
+
+                const cleanup = () => {
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    if (!customGlobalHandler) {
+                        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+                    }
+                    clearTimeout(timer);
+                };
+
+                const timer = setTimeout(() => {
+                    if (finished) return;
+                    finished = true;
+                    cleanup();
+                    reject(new Error(`Timeout ${timeoutMs}ms memuat JSONP dari: ${url}`));
+                }, timeoutMs);
+
+                window[cbName] = (data) => {
+                    if (finished) return;
+                    finished = true;
+                    cleanup();
+                    resolve(data);
+                };
+
+                const sep = url.includes('?') ? '&' : '?';
+                script.src = `${url}${sep}${encodeURIComponent(callbackParamName)}=${encodeURIComponent(cbName)}&_cb=${Date.now()}`;
+                script.async = true;
+                script.onerror = () => {
+                    if (finished) return;
+                    finished = true;
+                    cleanup();
+                    reject(new Error(`Gagal memuat script JSONP dari: ${url}`));
+                };
+
+                document.body.appendChild(script);
+            });
+        }
+
+        function extractSpreadsheetId(refText) {
+            if (!refText) return '';
+            const match = String(refText).match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            if (match) return match[1];
+            const clean = String(refText).trim();
+            return /^[a-zA-Z0-9-_]{15,}$/.test(clean) ? clean : '';
+        }
+
+        async function fetchViaGvizJsonp(sheetRef) {
+            const sheetId = extractSpreadsheetId(sheetRef);
+            if (!sheetId) {
+                throw new Error('Spreadsheet ID tidak ditemukan untuk fallback gviz/tq.');
+            }
+            const gvizUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?sheet=${encodeURIComponent('Produk')}&tqx=responseHandler:`;
+            // gviz/tq memanggil responseHandler(data) tanpa menambah parameter callback sendiri jika kita susun URL tepat
+            return new Promise((resolve, reject) => {
+                const cbName = '__gvizCb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+                const script = document.createElement('script');
+                let done = false;
+
+                const cleanup = () => {
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+                    clearTimeout(timer);
+                };
+
+                const timer = setTimeout(() => {
+                    if (done) return;
+                    done = true;
+                    cleanup();
+                    reject(new Error('Timeout fallback gviz/tq JSONP'));
+                }, 10000);
+
+                window[cbName] = (data) => {
+                    if (done) return;
+                    done = true;
+                    cleanup();
+                    resolve(data);
+                };
+
+                script.src = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?sheet=Produk&tqx=responseHandler:${cbName}&_t=${Date.now()}`;
+                script.async = true;
+                script.onerror = () => {
+                    if (done) return;
+                    done = true;
+                    cleanup();
+                    reject(new Error('Gagal memuat gviz/tq JSONP (pastikan Sheet dapat diakses atau gunakan URL Apps Script /exec)'));
+                };
+                document.body.appendChild(script);
+            });
+        }
+
+        async function fetchFromSheets(isStartup = false) {
+            if (!state.gasUrl && !state.sheetIdInput) {
+                loadSampleProducts();
+                if (!isStartup) showToast('URL Sheets belum diisi — memakai data contoh', 'info');
+                return;
+            }
+
+            setBusy(true);
+            const icon = document.getElementById('refresh-icon');
+            if (icon) icon.classList.add('animate-spin');
+
+            try {
+                let rawPayload = null;
+                let sourceUsed = '';
+
+                if (state.gasUrl) {
+                    const sep = state.gasUrl.includes('?') ? '&' : '?';
+                    const gasGetUrl = `${state.gasUrl}${sep}action=list`;
+                    logDebug('Mengambil data via JSONP (Apps Script)...', gasGetUrl);
+                    rawPayload = await loadJsonpScript(gasGetUrl, 'callback', 12000);
+                    if (rawPayload && rawPayload.ok === false) {
+                        throw new Error(rawPayload.error || rawPayload.message || 'Apps Script mengembalikan error');
+                    }
+                    sourceUsed = 'Apps Script JSONP';
+                } else {
+                    logDebug('Mengambil data via fallback gviz/tq JSONP...');
+                    rawPayload = await fetchViaGvizJsonp(state.sheetIdInput);
+                    sourceUsed = 'Google gviz/tq JSONP';
+                }
+
+                const parsed = parseProductsFromAnyResponse(rawPayload);
+                state.products = parsed;
+                state.isLive = true;
+                state.lastSync = formatTimeNow();
+                updateStatusBar();
+                refreshAll();
+
+                logDebug(`Sukses ambil ${parsed.length} produk via ${sourceUsed}.`);
+                if (!isStartup) {
+                    showToast(`Berhasil ambil ${parsed.length} produk dari Sheets!`);
+                }
+            } catch (primaryErr) {
+                logDebug(`JSONP utama gagal: ${primaryErr.message}`);
+
+                // Coba fallback gviz/tq JSONP jika tersedia Sheet ID
+                const fallbackRef = state.sheetIdInput || state.gasUrl;
+                const sheetId = extractSpreadsheetId(fallbackRef);
+                if (sheetId) {
+                    try {
+                        logDebug('Mencoba fallback gviz/tq JSONP...', { sheetId });
+                        const gvizPayload = await fetchViaGvizJsonp(sheetId);
+                        const parsedFallback = parseProductsFromAnyResponse(gvizPayload);
+                        state.products = parsedFallback;
+                        state.isLive = true;
+                        state.lastSync = formatTimeNow();
+                        updateStatusBar();
+                        refreshAll();
+                        logDebug(`Sukses ambil ${parsedFallback.length} produk via fallback gviz/tq JSONP.`);
+                        if (!isStartup) {
+                            showToast(`Berhasil ambil ${parsedFallback.length} produk (via gviz/tq)!`);
+                        }
+                        return;
+                    } catch (gvizErr) {
+                        logDebug(`Fallback gviz/tq juga gagal: ${gvizErr.message}`);
+                    }
+                }
+
+                if (!state.products.length) {
+                    loadSampleProducts();
+                }
+                updateStatusBar('Gagal ambil dari Sheets — cek Live Debug Log');
+                if (!isStartup) {
+                    showToast('Gagal ambil data. Lihat detail di tab Sheets & Log.', 'error');
+                }
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
+                setBusy(false);
+            }
+        }
+
+        async function runConnectionTest() {
+            const url = document.getElementById('sheets-url-input').value.trim() || state.gasUrl;
+            const sheetRef = document.getElementById('sheet-id-input').value.trim() || state.sheetIdInput;
+            logDebug('=== MULAI UJI KONEKSI ===', { gasUrl: url || '(kosong)', sheetRef: sheetRef || '(kosong)' });
+
+            if (!url && !sheetRef) {
+                logDebug('Uji dibatalkan: URL Web App dan Spreadsheet ID masih kosong.');
+                showToast('Isi URL Web App terlebih dahulu', 'error');
+                return;
+            }
+
+            if (url) {
+                try {
+                    const sep = url.includes('?') ? '&' : '?';
+                    const testUrl = `${url}${sep}action=list`;
+                    logDebug('Tes 1/2: JSONP GET ke Web App...', testUrl);
+                    const res = await loadJsonpScript(testUrl, 'callback', 10000);
+                    const rows = parseProductsFromAnyResponse(res);
+                    logDebug(`Tes 1/2 BERHASIL: Terbaca ${rows.length} baris produk.`, { status: res && res.status, ok: res && res.ok });
+                    showToast(`Koneksi Web App OK (${rows.length} produk)`);
+                } catch (e) {
+                    logDebug(`Tes 1/2 GAGAL: ${e.message}`);
+                    showToast('Uji koneksi gagal — cek Live Debug Log', 'error');
+                }
+            }
+
+            const sid = extractSpreadsheetId(sheetRef);
+            if (sid) {
+                try {
+                    logDebug('Tes 2/2: JSONP gviz/tq ke Spreadsheet ID...', sid);
+                    const gRes = await fetchViaGvizJsonp(sid);
+                    const gRows = parseProductsFromAnyResponse(gRes);
+                    logDebug(`Tes 2/2 BERHASIL: Terbaca ${gRows.length} baris via gviz/tq.`);
+                } catch (ge) {
+                    logDebug(`Tes 2/2 GAGAL: ${ge.message}`);
+                }
+            }
+            logDebug('=== SELESAI UJI KONEKSI ===');
+        }
+
+        // =====================================================================
+        // PENGIRIMAN TULIS (POST VIA HIDDEN FORM + IFRAME + FETCH FALLBACK)
+        // =====================================================================
+        function postViaHiddenForm(url, payloadObj, timeoutMs = 10000) {
+            return new Promise((resolve, reject) => {
+                const frameName = '__dendaPostFrame_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+                const iframe = document.createElement('iframe');
+                iframe.name = frameName;
+                iframe.style.display = 'none';
+                document.body.appendChild(iframe);
+
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = url;
+                form.target = frameName;
+                form.style.display = 'none';
+
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'payload';
+                input.value = JSON.stringify(payloadObj);
+                form.appendChild(input);
+
+                document.body.appendChild(form);
+
+                let settled = false;
+                const cleanup = () => {
+                    clearTimeout(timer);
+                    setTimeout(() => {
+                        if (form.parentNode) form.parentNode.removeChild(form);
+                        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+                    }, 500);
+                };
+
+                const timer = setTimeout(() => {
+                    if (settled) return;
+                    settled = true;
+                    cleanup();
+                    // Hidden form POST ke Google Apps Script sering menyelesaikan redirect di iframe tanpa memicu load event lintas origin
+                    resolve({ transport: 'hidden-form', submitted: true });
+                }, timeoutMs);
+
+                iframe.onload = () => {
+                    if (settled) return;
+                    settled = true;
+                    cleanup();
+                    resolve({ transport: 'hidden-form-onload', submitted: true });
+                };
+
+                try {
+                    form.submit();
+                } catch (err) {
+                    if (settled) return;
+                    settled = true;
+                    cleanup();
+                    reject(err);
+                }
+            });
+        }
+
+        async function sendWritePayload(payloadObj) {
+            if (!state.gasUrl) {
+                return { localOnly: true, ok: true };
+            }
+
+            logDebug(`Mengirim aksi "${payloadObj.action}" via hidden form POST (parameter: payload)...`);
+            try {
+                await postViaHiddenForm(state.gasUrl, payloadObj, 5500);
+                logDebug(`Form POST "${payloadObj.action}" terkirim.`);
+            } catch (formErr) {
+                logDebug(`Form POST peringatan: ${formErr.message} — mencoba fetch fallback...`);
+                const params = new URLSearchParams();
+                params.append('payload', JSON.stringify(payloadObj));
+                await fetch(state.gasUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: params
+                });
+                logDebug(`Fetch fallback "${payloadObj.action}" terkirim.`);
+            }
+
+            // Setelah kirim POST, ambil ulang data terbaru via JSONP GET agar sinkron dengan baris aktual di Sheets
+            await new Promise(r => setTimeout(r, 900));
+            try {
+                const sep = state.gasUrl.includes('?') ? '&' : '?';
+                const fresh = await loadJsonpScript(`${state.gasUrl}${sep}action=list`, 'callback', 9000);
+                const parsed = parseProductsFromAnyResponse(fresh);
+                if (Array.isArray(parsed)) {
+                    state.products = parsed;
+                    state.isLive = true;
+                    state.lastSync = formatTimeNow();
+                    updateStatusBar();
+                    refreshAll();
+                    logDebug(`Sinkronisasi ulang GET berhasil (${parsed.length} produk).`);
+                }
+            } catch (syncErr) {
+                logDebug(`Sinkronisasi ulang GET tertunda: ${syncErr.message}`);
+            }
+
+            return { ok: true };
+        }
+
+        // =====================================================================
+        // OPERASI TAMBAH, EDIT & HAPUS PRODUK
+        // =====================================================================
+        function nextProductId() {
+            const nums = state.products
+                .map(p => {
+                    const m = String(p.id || '').match(/(\d+)$/);
+                    return m ? parseInt(m[1], 10) : 0;
+                })
+                .filter(n => !Number.isNaN(n));
+            const maxN = nums.length ? Math.max(...nums) : 0;
+            return `PRD-${String(maxN + 1).padStart(3, '0')}`;
+        }
+
+        function openAddModal() {
+            document.getElementById('prod-mode').value = 'add';
+            document.getElementById('modal-title').textContent = 'Tambah Produk Baru';
+            document.getElementById('modal-subtitle').textContent = 'Kirim aksi "add" dengan parameter payload';
+            document.getElementById('btn-save-product-text').textContent = 'Tambah Produk';
+
+            const defCat = state.activeCat !== 'Semua' ? state.activeCat : 'PULSA';
+            const defSub = state.activeSub !== 'Semua'
+                ? state.activeSub
+                : ((SUB_PRESETS[defCat] && SUB_PRESETS[defCat][0]) || 'Umum');
+
+            document.getElementById('prod-id').value = nextProductId();
+            document.getElementById('prod-id').readOnly = false;
+            document.getElementById('prod-code').value = '';
+            document.getElementById('prod-category').value = defCat;
+            document.getElementById('prod-subproduct').value = defSub;
+            document.getElementById('prod-name').value = '';
+            document.getElementById('prod-modal-anggi').value = '0';
+            document.getElementById('prod-modal-order').value = '0';
+            document.getElementById('prod-sell').value = '0';
+            document.getElementById('prod-status').value = 'Aktif';
+
+            renderModalSubChips();
+            refreshModalProfit();
+            document.getElementById('product-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openEditModal(id) {
+            const prod = state.products.find(p => String(p.id) === String(id));
+            if (!prod) {
+                showToast('Produk tidak ditemukan', 'error');
+                return;
+            }
+
+            document.getElementById('prod-mode').value = 'edit';
+            document.getElementById('modal-title').textContent = 'Edit Produk';
+            document.getElementById('modal-subtitle').textContent = `ID: ${prod.id} • Kirim aksi "update" via payload`;
+            document.getElementById('btn-save-product-text').textContent = 'Simpan Perubahan';
+
+            document.getElementById('prod-id').value = prod.id;
+            document.getElementById('prod-id').readOnly = true;
+            document.getElementById('prod-code').value = prod.code;
+            document.getElementById('prod-category').value = CATEGORIES.includes(prod.category) ? prod.category : 'LAINNYA';
+            document.getElementById('prod-subproduct').value = prod.subProduct;
+            document.getElementById('prod-name').value = prod.name;
+            document.getElementById('prod-modal-anggi').value = String(prod.modalAnggi || 0);
+            document.getElementById('prod-modal-order').value = String(prod.modalOrder || 0);
+            document.getElementById('prod-sell').value = String(prod.sell || 0);
+            document.getElementById('prod-status').value = prod.status === 'Gangguan' ? 'Gangguan' : 'Aktif';
+
+            renderModalSubChips();
+            refreshModalProfit();
+            document.getElementById('product-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+        }
+
+        function refreshModalProfit() {
+            const a = toNumberSafe(document.getElementById('prod-modal-anggi').value);
+            const o = toNumberSafe(document.getElementById('prod-modal-order').value);
+            const s = toNumberSafe(document.getElementById('prod-sell').value);
+
+            const la = a > 0 ? s - a : 0;
+            const lo = o > 0 ? s - o : 0;
+
+            const elA = document.getElementById('modal-profit-anggi');
+            const elO = document.getElementById('modal-profit-order');
+
+            elA.textContent = a > 0 ? `Laba: ${formatSignedRupiah(la)}` : 'Modal: Rp 0';
+            elA.className = `text-[10px] font-bold mt-1 ${la < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-blue-700 dark:text-blue-400'}`;
+
+            elO.textContent = o > 0 ? `Laba: ${formatSignedRupiah(lo)}` : 'Modal: Rp 0';
+            elO.className = `text-[10px] font-bold mt-1 ${lo < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'}`;
+        }
+
+        async function submitProductForm(e) {
+            e.preventDefault();
+            if (state.busy) return;
+
+            const mode = document.getElementById('prod-mode').value;
+            const product = {
+                id: document.getElementById('prod-id').value.trim(),
+                code: document.getElementById('prod-code').value.trim().toUpperCase(),
+                category: document.getElementById('prod-category').value.trim().toUpperCase(),
+                subProduct: document.getElementById('prod-subproduct').value.trim() || '-',
+                name: document.getElementById('prod-name').value.trim(),
+                modalAnggi: toNumberSafe(document.getElementById('prod-modal-anggi').value),
+                modalOrder: toNumberSafe(document.getElementById('prod-modal-order').value),
+                sell: toNumberSafe(document.getElementById('prod-sell').value),
+                status: document.getElementById('prod-status').value === 'Gangguan' ? 'Gangguan' : 'Aktif'
+            };
+
+            if (!product.id || !product.name) {
+                showToast('ID dan Nama Produk wajib diisi', 'error');
+                return;
+            }
+
+            if (mode === 'add' && state.products.some(x => String(x.id).toLowerCase() === product.id.toLowerCase())) {
+                showToast(`ID "${product.id}" sudah ada`, 'error');
+                return;
+            }
+
+            setBusy(true);
+            try {
+                if (mode === 'edit') {
+                    const idx = state.products.findIndex(x => String(x.id) === String(product.id));
+                    if (idx >= 0) state.products[idx] = product;
+                    else state.products.push(product);
+                } else {
+                    state.products.push(product);
+                }
+                saveLocalSampleCache();
+                refreshAll();
+
+                await sendWritePayload({
+                    action: mode === 'edit' ? 'update' : 'add',
+                    data: product
+                });
+
+                closeProductModal();
+                showToast(mode === 'edit' ? 'Produk diperbarui!' : 'Produk ditambahkan!');
+            } catch (err) {
+                logDebug(`Error simpan produk: ${err.message}`);
+                showToast(`Gagal menyimpan: ${err.message}`, 'error');
+            } finally {
+                setBusy(false);
+            }
+        }
+
+        function openDeleteModal(id) {
+            const prod = state.products.find(p => String(p.id) === String(id));
+            if (!prod) return;
+            state.deleteId = prod.id;
+            document.getElementById('delete-info').innerHTML =
+                `Hapus <strong class="text-slate-800 dark:text-white">${escapeHtml(prod.name)}</strong> (<span class="font-mono font-bold">${escapeHtml(prod.code)}</span> &bull; ID: <span class="font-mono">${escapeHtml(prod.id)}</span>)?`;
+            document.getElementById('delete-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeDeleteModal() {
+            state.deleteId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        async function confirmDelete() {
+            if (!state.deleteId || state.busy) return;
+            const targetId = state.deleteId;
+            setBusy(true);
+
+            try {
+                state.products = state.products.filter(p => String(p.id) !== String(targetId));
+                saveLocalSampleCache();
+                refreshAll();
+
+                await sendWritePayload({
+                    action: 'delete',
+                    data: { id: targetId }
+                });
+
+                closeDeleteModal();
+                showToast('Produk dihapus!');
+            } catch (err) {
+                logDebug(`Error hapus produk: ${err.message}`);
+                showToast(`Gagal menghapus: ${err.message}`, 'error');
+            } finally {
+                setBusy(false);
+            }
+        }
+
+        // =====================================================================
+        // UPDATE MASSAL
+        // =====================================================================
+        function initDropdowns() {
+            const pCat = document.getElementById('prod-category');
+            const bCat = document.getElementById('bulk-cat');
+
+            pCat.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+            bCat.innerHTML = `<option value="ALL">Semua Kategori</option>` +
+                CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+
+            syncBulkSubOptions();
+            renderModalSubChips();
+        }
+
+        function syncBulkSubOptions() {
+            const cat = document.getElementById('bulk-cat').value;
+            const subSel = document.getElementById('bulk-sub');
+            const prev = subSel.value || 'ALL';
+
+            const subs = new Set();
+            if (cat !== 'ALL' && SUB_PRESETS[cat]) {
+                SUB_PRESETS[cat].forEach(s => subs.add(s));
+            }
+            state.products.forEach(p => {
+                if (cat === 'ALL' || p.category === cat) {
+                    if (p.subProduct && p.subProduct !== '-') subs.add(p.subProduct);
+                }
+            });
+
+            const sorted = Array.from(subs).sort((a, b) => a.localeCompare(b, 'id'));
+            subSel.innerHTML = `<option value="ALL">Semua Sub Produk</option>` +
+                sorted.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join('');
+
+            subSel.value = Array.from(subSel.options).some(o => o.value === prev) ? prev : 'ALL';
+            renderBulkPreview();
+        }
+
+        function applyFormula(currentNum, method, rawVal, roundStep) {
+            const base = Math.max(0, toNumberSafe(currentNum));
+            const num = Number(rawVal);
+            if (Number.isNaN(num)) return base;
+
+            let next = method === 'PERCENT' ? base + (base * num / 100) : base + num;
+            next = Math.max(0, next);
+            if (roundStep > 0) {
+                next = Math.ceil(next / roundStep) * roundStep;
+            }
+            return Math.round(next);
+        }
+
+        function computeBulkChanges() {
+            const cat = document.getElementById('bulk-cat').value;
+            const sub = document.getElementById('bulk-sub').value;
+            const field = document.getElementById('bulk-field').value;
+            const method = document.getElementById('bulk-method').value;
+            const rawVal = document.getElementById('bulk-value').value;
+            const roundStep = toNumberSafe(document.getElementById('bulk-round').value);
+
+            return state.products
+                .filter(p => {
+                    const mCat = cat === 'ALL' || p.category === cat;
+                    const mSub = sub === 'ALL' || p.subProduct.toLowerCase() === sub.toLowerCase();
+                    return mCat && mSub;
+                })
+                .map(p => {
+                    const nextAnggi = (field === 'modalAnggi' || field === 'bothModal')
+                        ? applyFormula(p.modalAnggi, method, rawVal, roundStep)
+                        : p.modalAnggi;
+                    const nextOrder = (field === 'modalOrder' || field === 'bothModal')
+                        ? applyFormula(p.modalOrder, method, rawVal, roundStep)
+                        : p.modalOrder;
+                    const nextSell = field === 'sell'
+                        ? applyFormula(p.sell, method, rawVal, roundStep)
+                        : p.sell;
+
+                    return {
+                        product: p,
+                        nextAnggi,
+                        nextOrder,
+                        nextSell,
+                        update: { id: p.id, modalAnggi: nextAnggi, modalOrder: nextOrder, sell: nextSell }
+                    };
+                });
+        }
+
+        function renderBulkPreview() {
+            const field = document.getElementById('bulk-field').value;
+            const list = computeBulkChanges();
+            document.getElementById('bulk-count').textContent = `${list.length} produk`;
+            const wrap = document.getElementById('bulk-preview-list');
+
+            if (!list.length) {
+                wrap.innerHTML = `<p class="text-slate-400 text-center py-4">Tidak ada produk sesuai filter.</p>`;
+                return;
+            }
+
+            wrap.innerHTML = list.slice(0, 12).map(({ product: p, nextAnggi, nextOrder, nextSell }) => {
+                let priceInfo = '';
+                if (field === 'sell') {
+                    priceInfo = `<span class="text-slate-400 line-through">${formatRupiah(p.sell)}</span> <span class="text-emerald-400 font-extrabold">&rarr; ${formatRupiah(nextSell)}</span>`;
+                } else if (field === 'modalAnggi') {
+                    priceInfo = `<span class="text-slate-400 line-through">${formatRupiah(p.modalAnggi)}</span> <span class="text-sky-300 font-extrabold">&rarr; ${formatRupiah(nextAnggi)}</span>`;
+                } else if (field === 'modalOrder') {
+                    priceInfo = `<span class="text-slate-400 line-through">${formatRupiah(p.modalOrder)}</span> <span class="text-amber-300 font-extrabold">&rarr; ${formatRupiah(nextOrder)}</span>`;
+                } else {
+                    priceInfo = `
+                        <div class="text-[10px] text-sky-300 font-bold">Anggi: ${formatRupiah(p.modalAnggi)} &rarr; ${formatRupiah(nextAnggi)}</div>
+                        <div class="text-[10px] text-amber-300 font-bold">Order: ${formatRupiah(p.modalOrder)} &rarr; ${formatRupiah(nextOrder)}</div>
+                    `;
+                }
+
+                return `
+                    <div class="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-white truncate">${escapeHtml(p.name)}</p>
+                            <p class="text-[10px] text-slate-400">${escapeHtml(p.code)} &bull; ${escapeHtml(p.subProduct)}</p>
+                        </div>
+                        <div class="text-right shrink-0 text-[11px]">${priceInfo}</div>
+                    </div>
+                `;
+            }).join('') + (list.length > 12
+                ? `<p class="text-[10px] text-center text-slate-400 pt-1">+ ${list.length - 12} produk lainnya</p>`
+                : '');
+        }
+
+        async function executeBulkUpdate() {
+            if (state.busy) return;
+            const changes = computeBulkChanges();
+            if (!changes.length) {
+                showToast('Tidak ada produk yang cocok', 'error');
+                return;
+            }
+
+            setBusy(true);
+            try {
+                const mapById = {};
+                changes.forEach(c => { mapById[String(c.product.id)] = c.update; });
+                state.products = state.products.map(p => {
+                    const u = mapById[String(p.id)];
+                    return u ? { ...p, modalAnggi: u.modalAnggi, modalOrder: u.modalOrder, sell: u.sell } : p;
+                });
+                saveLocalSampleCache();
+                refreshAll();
+
+                await sendWritePayload({
+                    action: 'bulkUpdate',
+                    updates: changes.map(c => c.update)
+                });
+
+                showToast(`Update massal selesai (${changes.length} produk)!`);
+            } catch (err) {
+                logDebug(`Error bulkUpdate: ${err.message}`);
+                showToast(`Gagal update massal: ${err.message}`, 'error');
+            } finally {
+                setBusy(false);
+            }
+        }
+
+        // =====================================================================
+        // RENDER KATALOG, FILTER & STATISTIK
+        // =====================================================================
+        function refreshAll() {
+            updateStats();
+            renderCategoryPills();
+            renderSubProductPills();
+            renderCatalog();
+            syncBulkSubOptions();
+        }
+
+        function setBenchmark(mode) {
+            state.benchmark = mode;
+            localStorage.setItem(KEYS.BENCHMARK, mode);
+            updateBenchmarkUI();
+            renderCatalog();
+        }
+
+        function updateBenchmarkUI() {
+            ['CHEAPEST', 'ANGGI', 'ORDER'].forEach(m => {
+                const btn = document.getElementById(`bench-${m}`);
+                if (!btn) return;
+                const active = state.benchmark === m;
+                btn.className = active
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white transition shrink-0'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 transition shrink-0';
+            });
+        }
+
+        function getCheapestInfo(p) {
+            const a = toNumberSafe(p.modalAnggi);
+            const o = toNumberSafe(p.modalOrder);
+            if (a > 0 && o > 0) {
+                if (a < o) return { winner: 'ANGGI', modal: a, diff: o - a, text: 'Anggi Lebih Murah' };
+                if (o < a) return { winner: 'ORDER', modal: o, diff: a - o, text: 'Orderkuota Lebih Murah' };
+                return { winner: 'EQUAL', modal: a, diff: 0, text: 'Modal Sama' };
+            }
+            if (a > 0) return { winner: 'ANGGI', modal: a, diff: 0, text: 'Hanya Anggi' };
+            if (o > 0) return { winner: 'ORDER', modal: o, diff: 0, text: 'Hanya Orderkuota' };
+            return { winner: 'NONE', modal: 0, diff: 0, text: 'Modal Kosong' };
+        }
+
+        function getBenchmarkModalValue(p) {
+            const info = getCheapestInfo(p);
+            if (state.benchmark === 'ANGGI') return toNumberSafe(p.modalAnggi);
+            if (state.benchmark === 'ORDER') return toNumberSafe(p.modalOrder);
+            return info.modal;
+        }
+
+        function updateStats() {
+            let anggiCount = 0;
+            let orderCount = 0;
+            state.products.forEach(p => {
+                const info = getCheapestInfo(p);
+                if (info.winner === 'ANGGI') anggiCount++;
+                if (info.winner === 'ORDER') orderCount++;
+            });
+            document.getElementById('stat-total').textContent = String(state.products.length);
+            document.getElementById('stat-anggi').textContent = String(anggiCount);
+            document.getElementById('stat-order').textContent = String(orderCount);
+        }
+
+        function renderCategoryPills() {
+            const el = document.getElementById('category-pills');
+            const list = ['Semua', ...CATEGORIES];
+            el.innerHTML = list.map(cat => {
+                const active = state.activeCat === cat;
+                return `
+                    <button type="button" onclick="selectCategory('${escapeAttr(cat)}')"
+                        class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 transition ${
+                            active
+                                ? 'bg-blue-800 dark:bg-blue-600 text-white shadow-xs'
+                                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                        }">
+                        ${escapeHtml(cat)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(cat) {
+            state.activeCat = cat;
+            state.activeSub = 'Semua';
+            renderCategoryPills();
+            renderSubProductPills();
+            renderCatalog();
+        }
+
+        function renderSubProductPills() {
+            const el = document.getElementById('subproduct-pills');
+            const set = new Set();
+            if (state.activeCat !== 'Semua' && SUB_PRESETS[state.activeCat]) {
+                SUB_PRESETS[state.activeCat].forEach(s => set.add(s));
+            }
+            state.products.forEach(p => {
+                if (state.activeCat === 'Semua' || p.category === state.activeCat) {
+                    if (p.subProduct && p.subProduct !== '-') set.add(p.subProduct);
+                }
+            });
+            const list = ['Semua', ...Array.from(set).sort((a, b) => a.localeCompare(b, 'id'))];
+            el.innerHTML = list.map(sub => {
+                const active = state.activeSub.toLowerCase() === sub.toLowerCase();
+                return `
+                    <button type="button" onclick="selectSubProduct('${escapeAttr(sub)}')"
+                        class="px-2.5 py-1 rounded-xl text-[11px] font-bold shrink-0 transition ${
+                            active
+                                ? 'bg-indigo-600 text-white shadow-xs'
+                                : 'bg-indigo-50/70 dark:bg-slate-800/80 text-indigo-800 dark:text-indigo-300 border border-indigo-200/70 dark:border-slate-700'
+                        }">
+                        ${escapeHtml(sub === 'Semua' ? 'Sub: Semua' : sub)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectSubProduct(sub) {
+            state.activeSub = sub;
+            renderSubProductPills();
+            renderCatalog();
+        }
+
+        function setServerFilter(f) {
+            state.serverFilter = f;
+            ['ALL', 'ANGGI', 'ORDER', 'GANGGUAN'].forEach(k => {
+                const btn = document.getElementById(`srv-filter-${k}`);
+                if (!btn) return;
+                const active = state.serverFilter === k;
+                btn.className = active
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 shrink-0 transition'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0 transition';
+            });
+            renderCatalog();
+        }
+
+        function clearSearchInput() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            renderCatalog();
+        }
+
+        function renderCatalog() {
+            const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+            document.getElementById('clear-search-btn').classList.toggle('hidden', q.length === 0);
+
+            const items = state.products.filter(p => {
+                const mCat = state.activeCat === 'Semua' || p.category === state.activeCat;
+                const mSub = state.activeSub === 'Semua' || p.subProduct.toLowerCase() === state.activeSub.toLowerCase();
+                const info = getCheapestInfo(p);
+
+                let mSrv = true;
+                if (state.serverFilter === 'ANGGI') mSrv = info.winner === 'ANGGI';
+                else if (state.serverFilter === 'ORDER') mSrv = info.winner === 'ORDER';
+                else if (state.serverFilter === 'GANGGUAN') mSrv = p.status === 'Gangguan';
+
+                const mQuery = !q ||
+                    String(p.name).toLowerCase().includes(q) ||
+                    String(p.code).toLowerCase().includes(q) ||
+                    String(p.subProduct).toLowerCase().includes(q) ||
+                    String(p.category).toLowerCase().includes(q) ||
+                    String(p.id).toLowerCase().includes(q);
+
+                return mCat && mSub && mSrv && mQuery;
+            });
+
+            const cardsEl = document.getElementById('product-cards');
+            const emptyEl = document.getElementById('empty-state');
+
+            if (!items.length) {
+                cardsEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+
+            cardsEl.innerHTML = items.map(p => {
+                const info = getCheapestInfo(p);
+                const benchModal = getBenchmarkModalValue(p);
+                const profit = benchModal > 0 ? p.sell - benchModal : null;
+                const isGangguan = p.status === 'Gangguan';
+                const anggiBest = info.winner === 'ANGGI';
+                const orderBest = info.winner === 'ORDER';
+
+                const diffPill = info.diff > 0
+                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Selisih ${formatRupiah(info.diff)}</span>`
+                    : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300">${escapeHtml(info.text)}</span>`;
+
+                const profitHtml = profit === null
+                    ? `<span class="text-slate-400">Laba: -</span>`
+                    : `<span class="${profit < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'} font-extrabold">Laba: ${formatSignedRupiah(profit)}</span>`;
+
+                return `
+                    <article class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-xs border ${
+                        isGangguan
+                            ? 'border-rose-300 dark:border-rose-800/80'
+                            : 'border-slate-200/80 dark:border-slate-700/80'
+                    } space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono text-[10px] font-extrabold">${escapeHtml(p.code)}</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[10px] font-bold">${escapeHtml(p.category)}</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">${escapeHtml(p.subProduct)}</span>
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
+                                        isGangguan
+                                            ? 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300'
+                                            : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                    }">${escapeHtml(p.status)}</span>
+                                </div>
+                                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mt-1 leading-snug">${escapeHtml(p.name)}</h3>
+                                <p class="text-[10px] text-slate-400 font-mono">ID: ${escapeHtml(p.id)}</p>
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="openEditModal('${escapeAttr(p.id)}')" title="Edit" aria-label="Edit"
+                                    class="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 hover:bg-blue-100 active:scale-95 transition">
+                                    <i data-lucide="square-pen" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="openDeleteModal('${escapeAttr(p.id)}')" title="Hapus" aria-label="Hapus"
+                                    class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 active:scale-95 transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 2 Server Modal Comparison -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="p-2.5 rounded-xl border ${
+                                anggiBest
+                                    ? 'bg-blue-50/90 dark:bg-blue-950/40 border-blue-400 dark:border-blue-600 ring-1 ring-blue-400/40'
+                                    : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700'
+                            }">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="text-[10px] font-extrabold uppercase text-blue-800 dark:text-blue-300">ANGGICHANGER</span>
+                                    ${anggiBest ? '<span class="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-blue-600 text-white">MURAH</span>' : ''}
+                                </div>
+                                <p class="text-xs font-extrabold text-slate-900 dark:text-white mt-1">
+                                    ${p.modalAnggi > 0 ? formatRupiah(p.modalAnggi) : '<span class="text-slate-400 font-semibold">Rp 0</span>'}
+                                </p>
+                            </div>
+
+                            <div class="p-2.5 rounded-xl border ${
+                                orderBest
+                                    ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-400 dark:border-amber-600 ring-1 ring-amber-400/40'
+                                    : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700'
+                            }">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="text-[10px] font-extrabold uppercase text-amber-800 dark:text-amber-300">Orderkuota</span>
+                                    ${orderBest ? '<span class="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-amber-600 text-white">MURAH</span>' : ''}
+                                </div>
+                                <p class="text-xs font-extrabold text-slate-900 dark:text-white mt-1">
+                                    ${p.modalOrder > 0 ? formatRupiah(p.modalOrder) : '<span class="text-slate-400 font-semibold">Rp 0</span>'}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100 dark:border-slate-700/80 flex items-center justify-between gap-2 flex-wrap">
+                            <div>
+                                <span class="text-[10px] text-slate-400 font-bold uppercase block">Harga Jual</span>
+                                <span class="text-sm font-extrabold text-slate-900 dark:text-white">${formatRupiah(p.sell)}</span>
+                            </div>
+                            <div class="text-right space-y-0.5">
+                                <div class="text-[11px]">${profitHtml}</div>
+                                <div>${diffPill}</div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderModalSubChips() {
+            const cat = document.getElementById('prod-category').value;
+            const chips = document.getElementById('modal-sub-chips');
+            const dl = document.getElementById('sub-datalist');
+
+            const set = new Set(SUB_PRESETS[cat] || []);
+            state.products.forEach(p => {
+                if (p.subProduct && p.subProduct !== '-') set.add(p.subProduct);
+            });
+            const list = Array.from(set);
+            dl.innerHTML = list.map(s => `<option value="${escapeAttr(s)}"></option>`).join('');
+            chips.innerHTML = list.map(s => `
+                <button type="button" onclick="document.getElementById('prod-subproduct').value='${escapeAttr(s)}'"
+                    class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-slate-700 dark:text-slate-200 text-[10px] font-bold shrink-0 transition">
+                    ${escapeHtml(s)}
+                </button>
+            `).join('');
+        }
+
+        // =====================================================================
+        // NAVIGASI, MODAL GAS, TOAST & FORMATTER
+        // =====================================================================
+        function switchTab(tab) {
+            ['catalog', 'bulk', 'sheets'].forEach(t => {
+                const main = document.getElementById(`tab-${t}`);
+                const nav = document.getElementById(`nav-${t}`);
+                const active = t === tab;
+                if (main) main.classList.toggle('hidden', !active);
+                if (nav) {
+                    nav.className = active
+                        ? 'flex flex-col items-center gap-1 py-1.5 px-4 rounded-2xl text-blue-800 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/40 font-extrabold transition'
+                        : 'flex flex-col items-center gap-1 py-1.5 px-4 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-semibold transition';
+                }
+            });
+            if (tab === 'bulk') syncBulkSubOptions();
+            lucide.createIcons();
+        }
+
+        function openGasModal() {
+            document.getElementById('gas-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeGasModal() {
+            document.getElementById('gas-modal').classList.add('hidden');
+        }
+
+        function copyGasScript() {
+            const code = SAMPLE_GAS_CODE;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code)
+                    .then(() => showToast('Kode Google Apps Script disalin!'))
+                    .catch(() => copyFallback(code));
+            } else {
+                copyFallback(code);
+            }
+        }
+
+        function copyFallback(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Kode Google Apps Script disalin!');
+            } catch (e) {
+                showToast('Salin manual dari kotak kode', 'info');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function updateStatusBar(customMsg = '') {
+            const dot = document.getElementById('conn-dot');
+            const txt = document.getElementById('conn-text');
+            const tm = document.getElementById('conn-time');
+            tm.textContent = state.lastSync;
+
+            if (customMsg) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+                txt.textContent = customMsg;
+                return;
+            }
+            if (state.isLive && (state.gasUrl || state.sheetIdInput)) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+                txt.textContent = `Google Sheets Aktif • ${state.products.length} produk`;
+            } else if (state.gasUrl || state.sheetIdInput) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+                txt.textContent = `Konfigurasi Tersimpan • ${state.products.length} produk`;
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0';
+                txt.textContent = `Mode Contoh Lokal • ${state.products.length} produk`;
+            }
+        }
+
+        function setBusy(v) {
+            state.busy = v;
+            ['btn-bulk-submit', 'btn-save-product', 'btn-confirm-del'].forEach(id => {
+                const b = document.getElementById(id);
+                if (b) b.disabled = v;
+            });
+        }
+
+        function showToast(msg, type = 'success') {
+            const box = document.getElementById('toast');
+            const textEl = document.getElementById('toast-msg');
+            const iconEl = document.getElementById('toast-icon');
+            textEl.textContent = msg;
+
+            if (type === 'error') {
+                iconEl.setAttribute('data-lucide', 'alert-circle');
+                iconEl.className = 'w-4 h-4 text-rose-400 shrink-0';
+            } else if (type === 'info') {
+                iconEl.setAttribute('data-lucide', 'info');
+                iconEl.className = 'w-4 h-4 text-sky-400 shrink-0';
+            } else {
+                iconEl.setAttribute('data-lucide', 'check-circle-2');
+                iconEl.className = 'w-4 h-4 text-emerald-400 shrink-0';
+            }
+
+            lucide.createIcons();
+            box.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2800);
+        }
+
+        function formatRupiah(n) {
+            return 'Rp ' + toNumberSafe(n).toLocaleString('id-ID');
+        }
+
+        function formatSignedRupiah(n) {
+            const val = toNumberSafe(n);
+            if (val > 0) return '+Rp ' + val.toLocaleString('id-ID');
+            if (val < 0) return '-Rp ' + Math.abs(val).toLocaleString('id-ID');
+            return 'Rp 0';
+        }
+
+        function formatTimeNow() {
+            return new Date().toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+
+        function escapeHtml(s) {
+            return String(s ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeAttr(s) {
+            return escapeHtml(s).replace(/`/g, '&#96;');
+        }
+    </script>
+</body>
+</html>
