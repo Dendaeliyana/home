@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DENDA CELL PRICE MANAGER</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up { animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+<body class="bg-slate-200 dark:bg-slate-950 flex justify-center min-h-screen text-slate-800 dark:text-slate-100 transition-colors">
+
+    <!-- Mobile Phone Container -->
+    <div id="app-container" class="w-full max-w-md bg-slate-50 dark:bg-slate-900 min-h-screen shadow-2xl flex flex-col relative overflow-x-hidden">
+        
+        <!-- Sticky Top Header -->
+        <header class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 dark:from-slate-900 dark:via-blue-950 dark:to-slate-900 text-white pt-4 pb-6 px-4 rounded-b-3xl shadow-lg sticky top-0 z-30 border-b border-white/10">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center backdrop-blur-sm">
+                        <i data-lucide="smartphone-nfc" class="w-6 h-6 text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-base tracking-tight leading-tight">DENDA CELL</h1>
+                        <p class="text-[10px] text-blue-200 font-semibold tracking-wider uppercase">Dual-Server Price Manager</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="toggleDarkMode()" title="Mode Gelap/Terang" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition">
+                        <i data-lucide="moon" id="theme-icon" class="w-4 h-4 text-amber-300"></i>
+                    </button>
+                    <button onclick="syncWithGoogleSheets('PULL')" title="Sinkronisasi Google Sheets" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition">
+                        <i data-lucide="refresh-cw" id="sync-icon" class="w-4 h-4 text-emerald-300"></i>
+                    </button>
+                    <button onclick="openAddModal()" title="Tambah Produk Baru" class="p-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white active:scale-95 transition shadow-md shadow-emerald-950/40">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Summary Stats Strip -->
+        <div class="px-4 -mt-3.5 z-20">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-100 dark:border-slate-700/70 grid grid-cols-3 divide-x divide-slate-100 dark:divide-slate-700 text-center">
+                <div class="px-1">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase">Produk</p>
+                    <p id="stat-total" class="text-sm font-extrabold text-slate-800 dark:text-white mt-0.5">0</p>
+                </div>
+                <div class="px-1">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase">Anggi Unggul</p>
+                    <p id="stat-anggi-win" class="text-sm font-extrabold text-blue-600 dark:text-blue-400 mt-0.5">0</p>
+                </div>
+                <div class="px-1">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase">Orderkuota Unggul</p>
+                    <p id="stat-order-win" class="text-sm font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 1: KATALOG HARGA & MODAL -->
+        <main id="view-catalog" class="flex-1 px-4 pt-3 pb-24 space-y-2.5">
+            
+            <!-- Search Bar -->
+            <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="search-input" oninput="renderProducts()" placeholder="Cari produk, sub produk (Telkomsel/FF), atau kode..." 
+                    class="w-full pl-9 pr-9 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-xs">
+                <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Horizontal Category Pills -->
+            <div id="category-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+
+            <!-- Dynamic Sub Produk Filter Pills -->
+            <div id="subproduct-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+
+            <!-- Server Advantage Filter Pills -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                <span class="text-[10px] font-bold text-slate-400 uppercase shrink-0 mr-0.5">Filter:</span>
+                <button onclick="setServerFilter('ALL')" id="srv-filter-ALL" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900 shrink-0 transition">Semua</button>
+                <button onclick="setServerFilter('ANGGI')" id="srv-filter-ANGGI" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0 transition">Termurah Anggichanger</button>
+                <button onclick="setServerFilter('ORDER')" id="srv-filter-ORDER" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0 transition">Termurah Orderkuota</button>
+            </div>
+
+            <!-- Product Cards List -->
+            <div id="product-list" class="space-y-2.5 pt-1"></div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden text-center py-12 px-4">
+                <div class="w-14 h-14 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400">
+                    <i data-lucide="package-open" class="w-7 h-7"></i>
+                </div>
+                <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200">Produk tidak ditemukan</h3>
+                <p class="text-xs text-slate-400 mt-1">Ubah filter kategori, sub produk, atau kata kunci pencarian.</p>
+            </div>
+        </main>
+
+        <!-- VIEW 2: UPDATE MASSAL -->
+        <main id="view-bulk" class="hidden flex-1 px-4 pt-4 pb-24 space-y-4">
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 space-y-3.5">
+                <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-700 pb-3">
+                    <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 flex items-center justify-center">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-extrabold">Update Harga Massal</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Sesuaikan harga jual atau modal per sub produk</p>
+                    </div>
+                </div>
+
+                <!-- Target Field -->
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Kolom Harga yang Diubah</label>
+                    <select id="bulk-field" onchange="updateBulkPreview()" class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        <option value="sell">Harga Jual Pelanggan</option>
+                        <option value="modalAnggi">Modal Server ANGGICHANGER</option>
+                        <option value="modalOrder">Modal Server Orderkuota</option>
+                    </select>
+                </div>
+
+                <!-- Category & Sub Product Filters -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Filter Kategori</label>
+                        <select id="bulk-category" onchange="onBulkCategoryChange()" class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Filter Sub Produk</label>
+                        <select id="bulk-subproduct" onchange="updateBulkPreview()" class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <option value="Semua">Semua Sub Produk</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Adjustment Mode & Value -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Metode Perubahan</label>
+                        <select id="bulk-mode" onchange="updateBulkPreview()" class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <option value="FIXED">Nominal (+/- Rp)</option>
+                            <option value="PERCENT">Persentase (+/- %)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nilai (+/-)</label>
+                        <input type="number" id="bulk-value" oninput="updateBulkPreview()" value="500" placeholder="Contoh: 500 atau -200"
+                            class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                </div>
+
+                <!-- Rounding Option -->
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Pembulatan Otomatis ke Atas</label>
+                    <select id="bulk-round" onchange="updateBulkPreview()" class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        <option value="0">Tanpa Pembulatan</option>
+                        <option value="100">Bulatkan ke Rp 100 terdekat</option>
+                        <option value="500">Bulatkan ke Rp 500 terdekat</option>
+                        <option value="1000">Bulatkan ke Rp 1.000 terdekat</option>
+                    </select>
+                </div>
+
+                <!-- Live Preview Box -->
+                <div class="bg-slate-900 dark:bg-slate-950 text-white rounded-2xl p-3.5 space-y-2 border border-slate-800">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i> Live Preview
+                        </span>
+                        <span id="bulk-affected-badge" class="text-[10px] bg-white/10 px-2.5 py-0.5 rounded-full font-bold">0 Produk</span>
+                    </div>
+                    <div id="bulk-preview-list" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs"></div>
+                </div>
+
+                <button onclick="applyBulkChanges()" class="w-full py-3.5 bg-gradient-to-r from-blue-700 to-indigo-800 hover:from-blue-800 hover:to-indigo-900 text-white font-bold text-xs rounded-2xl shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                    <span>TERAPKAN UPDATE MASSAL</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- VIEW 3: SHEETS & DATA -->
+        <main id="view-settings" class="hidden flex-1 px-4 pt-4 pb-24 space-y-4">
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 space-y-3">
+                <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-700 pb-3">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                        <i data-lucide="sheet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-extrabold">Google Sheets Sync</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Kolom: ID, Kategori, SubProduk, Kode, Nama, ModalAnggi, ModalOrder, Jual, Status</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">URL Web App Google Apps Script</label>
+                    <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/.../exec" 
+                        class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="saveGasUrl()" class="py-2.5 px-3 bg-blue-900 text-white rounded-xl text-xs font-bold hover:bg-blue-800 active:scale-95 transition">
+                        Simpan URL
+                    </button>
+                    <button onclick="syncWithGoogleSheets('PULL')" class="py-2.5 px-3 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i> Tarik Data (GET)
+                    </button>
+                </div>
+                <button onclick="syncWithGoogleSheets('PUSH')" class="w-full py-2.5 px-3 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 rounded-xl text-xs font-bold active:scale-95 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="cloud-upload" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i> Kirim Semua Data ke Sheets (POST)
+                </button>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 space-y-3">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Cadangan & Reset Data</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="exportJSON()" class="py-2.5 px-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                        <i data-lucide="download" class="w-4 h-4 text-blue-600"></i> Export JSON
+                    </button>
+                    <label class="py-2.5 px-3 bg-slate-50 dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-600 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4 text-indigo-600"></i> Import JSON
+                        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                    </label>
+                </div>
+                <button onclick="resetDemoData()" class="w-full py-2.5 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition">
+                    Reset ke Data Contoh Konter DENDA CELL
+                </button>
+            </div>
+        </main>
+
+        <!-- Bottom Navigation Bar -->
+        <nav class="fixed bottom-0 w-full max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-6 py-2 flex items-center justify-between z-30">
+            <button onclick="switchTab('catalog')" id="nav-catalog" class="flex flex-col items-center gap-1 py-1 px-3 text-blue-800 dark:text-blue-400 font-bold transition">
+                <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                <span class="text-[10px]">Harga & Modal</span>
+            </button>
+            <button onclick="switchTab('bulk')" id="nav-bulk" class="flex flex-col items-center gap-1 py-1 px-3 text-slate-400 font-semibold transition">
+                <i data-lucide="layers" class="w-5 h-5"></i>
+                <span class="text-[10px]">Update Massal</span>
+            </button>
+            <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 py-1 px-3 text-slate-400 font-semibold transition">
+                <i data-lucide="database" class="w-5 h-5"></i>
+                <span class="text-[10px]">Sheets & Data</span>
+            </button>
+        </nav>
+
+        <!-- MODAL: PENGUBAHAN SATUAN & TAMBAH PRODUK -->
+        <div id="product-modal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center">
+            <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up max-h-[92vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3 mb-3.5">
+                    <div>
+                        <h3 id="modal-title" class="text-base font-extrabold">Pengubahan Satuan</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Atur Sub Produk, Modal 2 Server & Harga Jual</p>
+                    </div>
+                    <button onclick="closeProductModal()" class="p-2 bg-slate-100 dark:bg-slate-700 rounded-full text-slate-600 dark:text-slate-300">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <form id="product-form" onsubmit="saveSingleProduct(event)" class="space-y-3">
+                    <input type="hidden" id="edit-id">
+                    
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Kategori</label>
+                            <select id="edit-category" onchange="renderModalSubSuggestions()" required class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Kode Produk</label>
+                            <input type="text" id="edit-code" required placeholder="T10 / FF140" class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-extrabold uppercase">
+                        </div>
+                    </div>
+
+                    <!-- Sub Produk Field + Quick Chips -->
+                    <div>
+                        <label class="block text-[11px] font-bold text-indigo-700 dark:text-indigo-400 mb-1">Sub Produk (Operator / Game / Bank)</label>
+                        <input type="text" id="edit-subproduct" required placeholder="Contoh: Telkomsel, Free Fire, DANA, BRI..." 
+                            class="w-full p-2.5 bg-indigo-50/40 dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                        <div id="modal-sub-suggestions" class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1.5"></div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nama Produk / Nominal</label>
+                        <input type="text" id="edit-name" required placeholder="Contoh: Pulsa Telkomsel 10.000" class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold">
+                    </div>
+
+                    <!-- Dual Server Modal Inputs -->
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <div class="p-2.5 rounded-2xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900">
+                            <label class="block text-[10px] font-extrabold text-blue-800 dark:text-blue-300 uppercase mb-1">Modal ANGGICHANGER</label>
+                            <input type="number" id="edit-modal-anggi" oninput="calculateModalProfits()" min="0" value="0" class="w-full p-2 bg-white dark:bg-slate-900 border border-blue-200 dark:border-slate-700 rounded-xl text-xs font-extrabold">
+                            <p class="text-[9px] text-slate-400 mt-1">Isi 0 jika kosong</p>
+                        </div>
+                        <div class="p-2.5 rounded-2xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900">
+                            <label class="block text-[10px] font-extrabold text-amber-800 dark:text-amber-300 uppercase mb-1">Modal Orderkuota</label>
+                            <input type="number" id="edit-modal-order" oninput="calculateModalProfits()" min="0" value="0" class="w-full p-2 bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-700 rounded-xl text-xs font-extrabold">
+                            <p class="text-[9px] text-slate-400 mt-1">Isi 0 jika kosong</p>
+                        </div>
+                    </div>
+
+                    <!-- Harga Jual & Status -->
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div class="col-span-2">
+                            <label class="block text-[11px] font-bold text-emerald-700 dark:text-emerald-400 mb-1">Harga Jual Pelanggan (Rp)</label>
+                            <input type="number" id="edit-sell" oninput="calculateModalProfits()" required min="0" class="w-full p-2.5 bg-emerald-50/40 dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800 rounded-xl text-sm font-extrabold text-emerald-900 dark:text-emerald-300">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Status</label>
+                            <select id="edit-status" class="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold">
+                                <option value="Aktif">Aktif</option>
+                                <option value="Gangguan">Gangguan</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Dual Profit Preview Box -->
+                    <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                            <span class="text-[10px] text-slate-500 block">Laba via Anggichanger:</span>
+                            <span id="preview-profit-anggi" class="font-extrabold text-blue-700 dark:text-blue-400">Rp 0</span>
+                        </div>
+                        <div class="border-l border-slate-200 dark:border-slate-700 pl-2.5">
+                            <span class="text-[10px] text-slate-500 block">Laba via Orderkuota:</span>
+                            <span id="preview-profit-order" class="font-extrabold text-amber-600 dark:text-amber-400">Rp 0</span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-700">
+                        <button type="button" id="btn-delete-product" onclick="deleteCurrentProduct()" class="px-4 py-3 bg-rose-50 dark:bg-rose-950/50 text-rose-600 rounded-2xl text-xs font-bold transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                        <button type="submit" class="flex-1 py-3 bg-blue-900 hover:bg-blue-800 text-white rounded-2xl text-xs font-extrabold shadow-lg transition">
+                            SIMPAN PRODUK
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300">
+            <div class="bg-slate-900/95 text-white px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 text-xs font-semibold backdrop-blur-md border border-white/10">
+                <i data-lucide="check-circle" id="toast-icon" class="w-4 h-4 text-emerald-400"></i>
+                <span id="toast-message">Berhasil disimpan</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. MASTER KATEGORI, SUB PRODUK & DATA AWAL
+        // ==========================================
+        const CATEGORIES = [
+            "PULSA", "PAKET DATA", "TOKEN LISTRIK", "GAME", 
+            "E-WALLET", "TRANSFER BANK", "TV", "LAINNYA"
+        ];
+
+        const SUB_PRODUCT_SUGGESTIONS = {
+            "PULSA": ["Telkomsel", "Indosat", "XL", "Axis", "Tri", "Smartfren", "By.U"],
+            "PAKET DATA": ["Telkomsel", "Indosat", "XL", "Axis", "Tri", "Smartfren", "By.U"],
+            "TOKEN LISTRIK": ["PLN Prabayar"],
+            "GAME": ["Free Fire", "Mobile Legends", "PUBG Mobile", "Genshin Impact", "Roblox"],
+            "E-WALLET": ["DANA", "GoPay", "OVO", "ShopeePay", "LinkAja"],
+            "TRANSFER BANK": ["BRI", "BCA", "Mandiri", "BNI", "SeaBank"],
+            "TV": ["K-Vision", "Nex Parabola", "Transvision"],
+            "LAINNYA": ["Voucher WiFi", "Masa Aktif"]
+        };
+
+        const DEFAULT_PRODUCTS = [
+            { id: 'DC-01', category: 'PULSA', subProduct: 'Telkomsel', code: 'T10', name: 'Pulsa Telkomsel 10.000', modalAnggi: 10150, modalOrder: 10080, sell: 12000, status: 'Aktif' },
+            { id: 'DC-02', category: 'PULSA', subProduct: 'Telkomsel', code: 'T20', name: 'Pulsa Telkomsel 20.000', modalAnggi: 19950, modalOrder: 20050, sell: 22000, status: 'Aktif' },
+            { id: 'DC-03', category: 'PULSA', subProduct: 'XL', code: 'X10', name: 'Pulsa XL 10.000', modalAnggi: 10200, modalOrder: 10120, sell: 12000, status: 'Aktif' },
+            { id: 'DC-04', category: 'PULSA', subProduct: 'Indosat', code: 'I10', name: 'Pulsa Indosat 10.000', modalAnggi: 10180, modalOrder: 10250, sell: 12000, status: 'Aktif' },
+            { id: 'DC-05', category: 'PAKET DATA', subProduct: 'Telkomsel', code: 'TS5GB', name: 'Combo Sakti 5GB 30 Hari', modalAnggi: 24500, modalOrder: 24200, sell: 28000, status: 'Aktif' },
+            { id: 'DC-06', category: 'PAKET DATA', subProduct: 'Indosat', code: 'IS3GB', name: 'Freedom Internet 3GB 30 Hari', modalAnggi: 14300, modalOrder: 14550, sell: 17000, status: 'Aktif' },
+            { id: 'DC-07', category: 'TOKEN LISTRIK', subProduct: 'PLN Prabayar', code: 'PLN20', name: 'Token PLN 20.000', modalAnggi: 20120, modalOrder: 20050, sell: 22500, status: 'Aktif' },
+            { id: 'DC-08', category: 'TOKEN LISTRIK', subProduct: 'PLN Prabayar', code: 'PLN50', name: 'Token PLN 50.000', modalAnggi: 50080, modalOrder: 50150, sell: 52500, status: 'Aktif' },
+            { id: 'DC-09', category: 'GAME', subProduct: 'Free Fire', code: 'FF140', name: 'Free Fire 140 Diamonds', modalAnggi: 18100, modalOrder: 17950, sell: 21000, status: 'Aktif' },
+            { id: 'DC-10', category: 'GAME', subProduct: 'Mobile Legends', code: 'ML86', name: 'Mobile Legends 86 Diamonds', modalAnggi: 19400, modalOrder: 19650, sell: 22000, status: 'Aktif' },
+            { id: 'DC-11', category: 'E-WALLET', subProduct: 'DANA', code: 'DANA50', name: 'Top Up DANA 50.000', modalAnggi: 50250, modalOrder: 50150, sell: 52500, status: 'Aktif' },
+            { id: 'DC-12', category: 'E-WALLET', subProduct: 'GoPay', code: 'GP20', name: 'Top Up GoPay 20.000', modalAnggi: 20350, modalOrder: 20450, sell: 22500, status: 'Aktif' },
+            { id: 'DC-13', category: 'TRANSFER BANK', subProduct: 'BRI', code: 'TRFBRI', name: 'Transfer Bank BRI (Admin)', modalAnggi: 2500, modalOrder: 2200, sell: 5000, status: 'Aktif' },
+            { id: 'DC-14', category: 'TRANSFER BANK', subProduct: 'BCA', code: 'TRFBCA', name: 'Transfer Bank BCA (Admin)', modalAnggi: 2300, modalOrder: 2500, sell: 5000, status: 'Aktif' },
+            { id: 'DC-15', category: 'TV', subProduct: 'K-Vision', code: 'KV50', name: 'Voucher K-Vision 50.000', modalAnggi: 48500, modalOrder: 48200, sell: 51000, status: 'Aktif' }
+        ];
+
+        let products = [];
+        let activeCategory = 'Semua';
+        let activeSubProduct = 'Semua';
+        let serverFilter = 'ALL'; // ALL | ANGGI | ORDER
+        let gasUrl = '';
+
+        // ==========================================
+        // 2. INITIALIZATION & STORAGE
+        // ==========================================
+        window.onload = function() {
+            loadFromStorage();
+            initTheme();
+            populateSelectOptions();
+            renderCategories();
+            renderSubProductPills();
+            renderProducts();
+            lucide.createIcons();
+        };
+
+        function loadFromStorage() {
+            try {
+                const saved = localStorage.getItem('dendacell_v3_products');
+                const savedUrl = localStorage.getItem('dendacell_gas_url');
+                products = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+                if (savedUrl) {
+                    gasUrl = savedUrl;
+                    document.getElementById('gas-url-input').value = gasUrl;
+                }
+            } catch (e) {
+                products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+            }
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('dendacell_v3_products', JSON.stringify(products));
+            updateStats();
+        }
+
+        function initTheme() {
+            const isDark = localStorage.getItem('dendacell_dark') === 'true';
+            document.documentElement.classList.toggle('dark', isDark);
+            updateThemeIcon(isDark);
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('dendacell_dark', isDark);
+            updateThemeIcon(isDark);
+        }
+
+        function updateThemeIcon(isDark) {
+            const icon = document.getElementById('theme-icon');
+            icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+            lucide.createIcons();
+        }
+
+        function populateSelectOptions() {
+            const editCat = document.getElementById('edit-category');
+            const bulkCat = document.getElementById('bulk-category');
+            editCat.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+            bulkCat.innerHTML = `<option value="Semua">Semua Kategori</option>` + CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        // ==========================================
+        // 3. NAVIGATION & FILTERING
+        // ==========================================
+        function switchTab(tab) {
+            ['catalog', 'bulk', 'settings'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${t}`);
+                btn.classList.remove('text-blue-800', 'dark:text-blue-400', 'font-bold');
+                btn.classList.add('text-slate-400', 'font-semibold');
+            });
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tab}`);
+            activeBtn.classList.remove('text-slate-400', 'font-semibold');
+            activeBtn.classList.add('text-blue-800', 'dark:text-blue-400', 'font-bold');
+
+            if (tab === 'bulk') {
+                onBulkCategoryChange();
+            }
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('category-pills');
+            const allCats = ['Semua', ...CATEGORIES];
+            container.innerHTML = allCats.map(cat => {
+                const active = cat === activeCategory;
+                return `
+                    <button onclick="selectCategory('${cat}')" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold transition ${
+                        active 
+                        ? 'bg-blue-900 text-white shadow-xs' 
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                    }">${cat}</button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(cat) {
+            activeCategory = cat;
+            activeSubProduct = 'Semua';
+            renderCategories();
+            renderSubProductPills();
+            renderProducts();
+        }
+
+        function getAvailableSubProducts(cat) {
+            const set = new Set();
+            if (cat !== 'Semua' && SUB_PRODUCT_SUGGESTIONS[cat]) {
+                SUB_PRODUCT_SUGGESTIONS[cat].forEach(s => set.add(s));
+            }
+            products.forEach(p => {
+                if (cat === 'Semua' || p.category === cat) {
+                    if (p.subProduct) set.add(p.subProduct);
+                }
+            });
+            return Array.from(set);
+        }
+
+        function renderSubProductPills() {
+            const container = document.getElementById('subproduct-pills');
+            const subs = getAvailableSubProducts(activeCategory);
+            if (subs.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            const items = ['Semua', ...subs];
+            container.innerHTML = items.map(sub => {
+                const active = sub === activeSubProduct;
+                const label = sub === 'Semua' ? 'Semua Sub' : sub;
+                return `
+                    <button onclick="selectSubProduct('${sub}')" class="whitespace-nowrap px-2.5 py-1 rounded-xl text-[11px] font-bold transition ${
+                        active 
+                        ? 'bg-indigo-600 text-white shadow-xs' 
+                        : 'bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60'
+                    }">${label}</button>
+                `;
+            }).join('');
+        }
+
+        function selectSubProduct(sub) {
+            activeSubProduct = sub;
+            renderSubProductPills();
+            renderProducts();
+        }
+
+        function setServerFilter(mode) {
+            serverFilter = mode;
+            ['ALL', 'ANGGI', 'ORDER'].forEach(m => {
+                const btn = document.getElementById(`srv-filter-${m}`);
+                if (m === mode) {
+                    btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900 shrink-0 transition";
+                } else {
+                    btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0 transition";
+                }
+            });
+            renderProducts();
+        }
+
+        function formatRupiah(num) {
+            return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+        }
+
+        function getCheapestInfo(item) {
+            const a = Number(item.modalAnggi) || 0;
+            const o = Number(item.modalOrder) || 0;
+            if (a > 0 && o > 0) {
+                if (a < o) return { winner: 'ANGGI', bestModal: a, backupModal: o, diff: o - a };
+                if (o < a) return { winner: 'ORDER', bestModal: o, backupModal: a, diff: a - o };
+                return { winner: 'EQUAL', bestModal: a, backupModal: o, diff: 0 };
+            }
+            if (a > 0) return { winner: 'ANGGI', bestModal: a, backupModal: 0, diff: 0 };
+            if (o > 0) return { winner: 'ORDER', bestModal: o, backupModal: 0, diff: 0 };
+            return { winner: 'NONE', bestModal: 0, backupModal: 0, diff: 0 };
+        }
+
+        function renderProducts() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            document.getElementById('clear-search').classList.toggle('hidden', query === '');
+
+            updateStats();
+
+            const filtered = products.filter(p => {
+                const matchCat = activeCategory === 'Semua' || p.category === activeCategory;
+                const matchSub = activeSubProduct === 'Semua' || (p.subProduct || '').toLowerCase() === activeSubProduct.toLowerCase();
+                const matchQuery = !query || 
+                    p.name.toLowerCase().includes(query) || 
+                    (p.subProduct || '').toLowerCase().includes(query) || 
+                    p.code.toLowerCase().includes(query);
+                
+                const info = getCheapestInfo(p);
+                const matchServer = serverFilter === 'ALL' || 
+                    (serverFilter === 'ANGGI' && info.winner === 'ANGGI') || 
+                    (serverFilter === 'ORDER' && info.winner === 'ORDER');
+
+                return matchCat && matchSub && matchQuery && matchServer;
+            });
+
+            const listEl = document.getElementById('product-list');
+            const emptyEl = document.getElementById('empty-state');
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = filtered.map(item => {
+                const info = getCheapestInfo(item);
+                const mainProfit = info.bestModal > 0 ? item.sell - info.bestModal : 0;
+                const backupProfit = info.backupModal > 0 ? item.sell - info.backupModal : null;
+                const isGangguan = item.status === 'Gangguan';
+
+                return `
+                    <div onclick="openEditModal('${item.id}')" class="bg-white dark:bg-slate-800 p-3.5 rounded-2xl border border-slate-100 dark:border-slate-700/80 hover:border-blue-300 dark:hover:border-blue-600 transition cursor-pointer active:scale-[0.99] shadow-xs space-y-2.5 ${isGangguan ? 'opacity-70' : ''}">
+                        
+                        <!-- Header Row: Badges + Copy Button -->
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-extrabold uppercase">${item.code}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[10px] font-bold">${item.category}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 text-[10px] font-extrabold">${item.subProduct || '-'}</span>
+                                ${isGangguan ? `<span class="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950 text-rose-600 text-[10px] font-extrabold">Gangguan</span>` : ''}
+                            </div>
+                            <button onclick="event.stopPropagation(); copyProductPrice('${item.id}')" title="Salin Info Harga" class="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-700/60 text-slate-500 dark:text-slate-300 hover:text-blue-600">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+
+                        <!-- Product Title -->
+                        <div>
+                            <h3 class="text-xs font-extrabold text-slate-800 dark:text-white leading-snug">${item.name}</h3>
+                        </div>
+
+                        <!-- Dual Server Modal Comparison Boxes -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <!-- ANGGICHANGER Box -->
+                            <div class="p-2 rounded-xl border ${
+                                info.winner === 'ANGGI' 
+                                ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700' 
+                                : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/70 dark:border-slate-700'
+                            }">
+                                <div class="flex items-center justify-between gap-1 mb-0.5">
+                                    <span class="text-[9px] font-extrabold text-blue-800 dark:text-blue-300 uppercase">ANGGICHANGER</span>
+                                    ${info.winner === 'ANGGI' ? `<span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[8px] font-extrabold">TERMURAH</span>` : ''}
+                                </div>
+                                <p class="text-xs font-extrabold ${item.modalAnggi > 0 ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400 italic'}">
+                                    ${item.modalAnggi > 0 ? formatRupiah(item.modalAnggi) : 'Kosong'}
+                                </p>
+                            </div>
+
+                            <!-- Orderkuota Box -->
+                            <div class="p-2 rounded-xl border ${
+                                info.winner === 'ORDER' 
+                                ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700' 
+                                : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/70 dark:border-slate-700'
+                            }">
+                                <div class="flex items-center justify-between gap-1 mb-0.5">
+                                    <span class="text-[9px] font-extrabold text-amber-700 dark:text-amber-300 uppercase">Orderkuota</span>
+                                    ${info.winner === 'ORDER' ? `<span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[8px] font-extrabold">TERMURAH</span>` : ''}
+                                </div>
+                                <p class="text-xs font-extrabold ${item.modalOrder > 0 ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400 italic'}">
+                                    ${item.modalOrder > 0 ? formatRupiah(item.modalOrder) : 'Kosong'}
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Footer: Selisih, Harga Jual & Laba -->
+                        <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700/70">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">
+                                ${info.diff > 0 
+                                    ? `Selisih modal: <strong class="text-emerald-600 dark:text-emerald-400">${formatRupiah(info.diff)}</strong>` 
+                                    : (info.winner === 'EQUAL' ? 'Modal kedua server sama' : 'Stok 1 server aktif')}
+                                ${backupProfit !== null ? `<span class="block text-[9px] text-slate-400">Laba cadangan: ${formatRupiah(backupProfit)}</span>` : ''}
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[10px] text-slate-400 block leading-none">Harga Jual</span>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <span class="text-sm font-extrabold text-blue-950 dark:text-white">${formatRupiah(item.sell)}</span>
+                                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${mainProfit >= 0 ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-rose-100 text-rose-700'}">
+                                        +${formatRupiah(mainProfit)}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function updateStats() {
+            let anggiWin = 0;
+            let orderWin = 0;
+            products.forEach(p => {
+                const info = getCheapestInfo(p);
+                if (info.winner === 'ANGGI') anggiWin++;
+                else if (info.winner === 'ORDER') orderWin++;
+            });
+            document.getElementById('stat-total').textContent = products.length;
+            document.getElementById('stat-anggi-win').textContent = anggiWin;
+            document.getElementById('stat-order-win').textContent = orderWin;
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            renderProducts();
+        }
+
+        function copyProductPrice(id) {
+            const item = products.find(p => p.id === id);
+            if (!item) return;
+            const text = `*DENDA CELL*\n${item.category} - ${item.subProduct}\n${item.name} (${item.code})\nHarga: ${formatRupiah(item.sell)}`;
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Format harga disalin ke clipboard!');
+        }
+
+        // ==========================================
+        // 4. SINGLE ADD / EDIT MODAL (PENGUBAHAN SATUAN)
+        // ==========================================
+        function renderModalSubSuggestions() {
+            const cat = document.getElementById('edit-category').value;
+            const list = SUB_PRODUCT_SUGGESTIONS[cat] || [];
+            const container = document.getElementById('modal-sub-suggestions');
+            container.innerHTML = list.map(sub => `
+                <button type="button" onclick="document.getElementById('edit-subproduct').value='${sub}'" 
+                    class="whitespace-nowrap px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-[10px] font-bold text-slate-700 dark:text-slate-200 transition">
+                    + ${sub}
+                </button>
+            `).join('');
+        }
+
+        function openAddModal() {
+            document.getElementById('modal-title').textContent = 'Tambah Produk Baru';
+            document.getElementById('edit-id').value = '';
+            document.getElementById('edit-category').value = activeCategory !== 'Semua' ? activeCategory : 'PULSA';
+            document.getElementById('edit-subproduct').value = activeSubProduct !== 'Semua' ? activeSubProduct : '';
+            document.getElementById('edit-code').value = '';
+            document.getElementById('edit-name').value = '';
+            document.getElementById('edit-modal-anggi').value = '';
+            document.getElementById('edit-modal-order').value = '';
+            document.getElementById('edit-sell').value = '';
+            document.getElementById('edit-status').value = 'Aktif';
+            document.getElementById('btn-delete-product').classList.add('hidden');
+            renderModalSubSuggestions();
+            calculateModalProfits();
+            document.getElementById('product-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openEditModal(id) {
+            const item = products.find(p => p.id === id);
+            if (!item) return;
+            document.getElementById('modal-title').textContent = 'Edit Harga Satuan';
+            document.getElementById('edit-id').value = item.id;
+            document.getElementById('edit-category').value = item.category;
+            document.getElementById('edit-subproduct').value = item.subProduct || '';
+            document.getElementById('edit-code').value = item.code;
+            document.getElementById('edit-name').value = item.name;
+            document.getElementById('edit-modal-anggi').value = item.modalAnggi;
+            document.getElementById('edit-modal-order').value = item.modalOrder;
+            document.getElementById('edit-sell').value = item.sell;
+            document.getElementById('edit-status').value = item.status;
+            document.getElementById('btn-delete-product').classList.remove('hidden');
+            renderModalSubSuggestions();
+            calculateModalProfits();
+            document.getElementById('product-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+        }
+
+        function calculateModalProfits() {
+            const a = Number(document.getElementById('edit-modal-anggi').value) || 0;
+            const o = Number(document.getElementById('edit-modal-order').value) || 0;
+            const sell = Number(document.getElementById('edit-sell').value) || 0;
+
+            const pAnggiEl = document.getElementById('preview-profit-anggi');
+            const pOrderEl = document.getElementById('preview-profit-order');
+
+            pAnggiEl.textContent = a > 0 ? formatRupiah(sell - a) : 'Tidak tersedia';
+            pOrderEl.textContent = o > 0 ? formatRupiah(sell - o) : 'Tidak tersedia';
+        }
+
+        function saveSingleProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const payload = {
+                id: id || 'DC-' + Date.now(),
+                category: document.getElementById('edit-category').value,
+                subProduct: document.getElementById('edit-subproduct').value.trim(),
+                code: document.getElementById('edit-code').value.trim().toUpperCase(),
+                name: document.getElementById('edit-name').value.trim(),
+                modalAnggi: Number(document.getElementById('edit-modal-anggi').value) || 0,
+                modalOrder: Number(document.getElementById('edit-modal-order').value) || 0,
+                sell: Number(document.getElementById('edit-sell').value) || 0,
+                status: document.getElementById('edit-status').value
+            };
+
+            if (id) {
+                const idx = products.findIndex(p => p.id === id);
+                if (idx !== -1) products[idx] = payload;
+                showToast('Produk berhasil diperbarui!');
+            } else {
+                products.unshift(payload);
+                showToast('Produk baru berhasil ditambahkan!');
+            }
+
+            saveToStorage();
+            renderSubProductPills();
+            renderProducts();
+            closeProductModal();
+            if (gasUrl) syncWithGoogleSheets('PUSH', true);
+        }
+
+        function deleteCurrentProduct() {
+            const id = document.getElementById('edit-id').value;
+            if (!id) return;
+            products = products.filter(p => p.id !== id);
+            saveToStorage();
+            renderSubProductPills();
+            renderProducts();
+            closeProductModal();
+            showToast('Produk dihapus');
+        }
+
+        // ==========================================
+        // 5. BULK UPDATE (UPDATE MASSAL PER SUB PRODUK)
+        // ==========================================
+        function onBulkCategoryChange() {
+            const cat = document.getElementById('bulk-category').value;
+            const subSelect = document.getElementById('bulk-subproduct');
+            const subs = getAvailableSubProducts(cat);
+            subSelect.innerHTML = `<option value="Semua">Semua Sub Produk</option>` + 
+                subs.map(s => `<option value="${s}">${s}</option>`).join('');
+            updateBulkPreview();
+        }
+
+        function getBulkTargets() {
+            const cat = document.getElementById('bulk-category').value;
+            const sub = document.getElementById('bulk-subproduct').value;
+            const field = document.getElementById('bulk-field').value;
+
+            return products.filter(p => {
+                const matchCat = cat === 'Semua' || p.category === cat;
+                const matchSub = sub === 'Semua' || (p.subProduct || '').toLowerCase() === sub.toLowerCase();
+                // Skip items where target modal is 0 (unavailable on that server)
+                const hasValidBase = field === 'sell' || Number(p[field]) > 0;
+                return matchCat && matchSub && hasValidBase;
+            });
+        }
+
+        function computeBulkValue(oldVal) {
+            const mode = document.getElementById('bulk-mode').value;
+            const val = Number(document.getElementById('bulk-value').value) || 0;
+            const roundStep = Number(document.getElementById('bulk-round').value) || 0;
+
+            let next = oldVal;
+            if (mode === 'FIXED') next = oldVal + val;
+            else if (mode === 'PERCENT') next = Math.round(oldVal + (oldVal * val / 100));
+
+            next = Math.max(0, next);
+            if (roundStep > 0 && next > 0) {
+                next = Math.ceil(next / roundStep) * roundStep;
+            }
+            return next;
+        }
+
+        function updateBulkPreview() {
+            const field = document.getElementById('bulk-field').value;
+            const targets = getBulkTargets();
+            document.getElementById('bulk-affected-badge').textContent = `${targets.length} Produk`;
+
+            const listEl = document.getElementById('bulk-preview-list');
+            if (targets.length === 0) {
+                listEl.innerHTML = `<p class="text-slate-400 italic text-center py-3">Tidak ada produk yang cocok dengan filter.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = targets.slice(0, 20).map(item => {
+                const oldPrice = Number(item[field]) || 0;
+                const newPrice = computeBulkValue(oldPrice);
+                return `
+                    <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+                        <div class="truncate pr-2">
+                            <span class="text-indigo-300 font-bold text-[10px]">[${item.subProduct}]</span>
+                            <span class="text-slate-200 font-semibold">${item.name}</span>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="text-slate-400 line-through text-[10px]">${formatRupiah(oldPrice)}</span>
+                            <span class="text-emerald-400 font-extrabold ml-1">${formatRupiah(newPrice)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('') + (targets.length > 20 ? `<p class="text-[10px] text-center text-slate-400 pt-1">...dan ${targets.length - 20} produk lainnya</p>` : '');
+        }
+
+        function applyBulkChanges() {
+            const field = document.getElementById('bulk-field').value;
+            const targets = getBulkTargets();
+            if (targets.length === 0) {
+                showToast('Tidak ada produk untuk diupdate', true);
+                return;
+            }
+
+            const targetIds = new Set(targets.map(t => t.id));
+            products = products.map(p => {
+                if (targetIds.has(p.id)) {
+                    return { ...p, [field]: computeBulkValue(Number(p[field]) || 0) };
+                }
+                return p;
+            });
+
+            saveToStorage();
+            renderProducts();
+            showToast(`Berhasil update ${targets.length} produk!`);
+            switchTab('catalog');
+            if (gasUrl) syncWithGoogleSheets('PUSH', true);
+        }
+
+        // ==========================================
+        // 6. GOOGLE SHEETS SYNC & BACKUP
+        // ==========================================
+        function saveGasUrl() {
+            const url = document.getElementById('gas-url-input').value.trim();
+            gasUrl = url;
+            localStorage.setItem('dendacell_gas_url', url);
+            showToast(url ? 'URL Google Sheets disimpan!' : 'Mode Offline aktif');
+        }
+
+        async function syncWithGoogleSheets(mode = 'PULL', silent = false) {
+            if (!gasUrl) {
+                if (!silent) showToast('Isi URL Web App di tab Sheets & Data dulu', true);
+                return;
+            }
+            const icon = document.getElementById('sync-icon');
+            icon.classList.add('animate-spin');
+            try {
+                if (mode === 'PULL') {
+                    const res = await fetch(gasUrl);
+                    const json = await res.json();
+                    if (json && Array.isArray(json.data)) {
+                        products = json.data;
+                        saveToStorage();
+                        renderSubProductPills();
+                        renderProducts();
+                        if (!silent) showToast('Data berhasil ditarik dari Google Sheets!');
+                    }
+                } else {
+                    await fetch(gasUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'SYNC_ALL', data: products })
+                    });
+                    if (!silent) showToast('Data berhasil dikirim ke Google Sheets!');
+                }
+            } catch (err) {
+                if (!silent) showToast('Gagal terhubung ke Google Sheets', true);
+            } finally {
+                icon.classList.remove('animate-spin');
+            }
+        }
+
+        function exportJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(products, null, 2));
+            const link = document.createElement("a");
+            link.setAttribute("href", dataStr);
+            link.setAttribute("download", `DENDA_CELL_BACKUP_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Backup JSON berhasil diunduh!');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        products = imported;
+                        saveToStorage();
+                        renderSubProductPills();
+                        renderProducts();
+                        showToast('Data berhasil dipulihkan!');
+                    }
+                } catch (err) {
+                    showToast('File JSON tidak valid', true);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetDemoData() {
+            products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+            saveToStorage();
+            renderSubProductPills();
+            renderProducts();
+            showToast('Data contoh berhasil dimuat ulang');
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+            msgEl.textContent = msg;
+            iconEl.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle');
+            iconEl.className = isError ? 'w-4 h-4 text-rose-400' : 'w-4 h-4 text-emerald-400';
+            lucide.createIcons();
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+    </script>
+</body>
+</html>
